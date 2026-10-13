@@ -1182,109 +1182,96 @@ function Sistema({
       ).format(fecha);
     };
 
-  const confirmarFoto =
-    () => {
-      if (
-        !fotoSeleccionada
-      ) {
-        return;
-      }
-
-      if (
-        !resultadoCalidad
-          ?.calidadGeneral
-      ) {
-        alert(
-          "La fotografía no supera las validaciones."
-        );
-
-        return;
-      }
-
-      setRegistrando(true);
-      setErrorGPS("");
-
-      const fechaActual =
-        new Date();
-
-      const guardarSinGPS =
-        (mensaje) => {
-          setRegistroEvidencia({
-            fechaISO:
-              fechaActual.toISOString(),
-
-            fechaLegible:
-              formatearFechaHora(
-                fechaActual
-              ),
-
-            latitud: null,
-            longitud: null,
-            precision: null,
-          });
-
-          setErrorGPS(
-            mensaje
-          );
-
-          setRegistrando(
-            false
-          );
-        };
-
-      if (
-        !navigator.geolocation
-      ) {
-        guardarSinGPS(
-          "Este dispositivo no permite obtener ubicación."
-        );
-
-        return;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (posicion) => {
-          setRegistroEvidencia({
-            fechaISO:
-              fechaActual.toISOString(),
-
-            fechaLegible:
-              formatearFechaHora(
-                fechaActual
-              ),
-
-            latitud:
-              posicion.coords
-                .latitude,
-
-            longitud:
-              posicion.coords
-                .longitude,
-
-            precision:
-              posicion.coords
-                .accuracy,
-          });
-
-          setRegistrando(
-            false
-          );
-        },
-
-        () => {
-          guardarSinGPS(
-            "No se pudo obtener la ubicación."
-          );
-        },
-
-        {
-          enableHighAccuracy:
-            true,
-          timeout: 10000,
-          maximumAge: 0,
-        }
-      );
+  // Consulta puntual: no se ejecuta en cada renderizado.
+  const obtenerDireccion = async (latitud, longitud) => {
+    const parametros = new URLSearchParams({
+      lat: String(latitud),
+      lon: String(longitud),
+      format: "jsonv2",
+      addressdetails: "1",
+      zoom: "18",
+      "accept-language": "es",
+    });
+    const respuesta = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?${parametros}`,
+      { headers: { Accept: "application/json" } }
+    );
+    if (!respuesta.ok) throw new Error("Servicio de direcciones no disponible");
+    const datos = await respuesta.json();
+    const a = datos.address || {};
+    return {
+      direccion: datos.display_name || null,
+      distrito: a.city_district || a.suburb || a.town || a.city ||
+        a.municipality || a.county || null,
     };
+  };
+
+  const confirmarFoto = () => {
+    if (!fotoSeleccionada) return;
+    if (!resultadoCalidad?.calidadGeneral) {
+      alert("La fotografía no supera las validaciones.");
+      return;
+    }
+
+    setRegistrando(true);
+    setErrorGPS("");
+    setRegistroEvidencia(null);
+
+    const guardarSinGPS = (mensaje) => {
+      const fecha = new Date();
+      setRegistroEvidencia({
+        fechaISO: fecha.toISOString(),
+        fechaLegible: formatearFechaHora(fecha),
+        latitud: null, longitud: null, precision: null,
+        altitud: null, precisionAltitud: null,
+        direccion: null, distrito: null,
+      });
+      setErrorGPS(mensaje);
+      setRegistrando(false);
+    };
+
+    if (!navigator.geolocation) {
+      guardarSinGPS("Este dispositivo no permite obtener ubicación.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (posicion) => {
+        const fecha = new Date(posicion.timestamp);
+        const datosBase = {
+          fechaISO: fecha.toISOString(),
+          fechaLegible: formatearFechaHora(fecha),
+          latitud: posicion.coords.latitude,
+          longitud: posicion.coords.longitude,
+          precision: posicion.coords.accuracy,
+          altitud: posicion.coords.altitude,
+          precisionAltitud: posicion.coords.altitudeAccuracy,
+          direccion: null,
+          distrito: null,
+        };
+        // Aunque falle internet o el geocodificador, se conservan las coordenadas.
+        setRegistroEvidencia(datosBase);
+        try {
+          const lugar = await obtenerDireccion(datosBase.latitud, datosBase.longitud);
+          setRegistroEvidencia({ ...datosBase, ...lugar });
+        } catch (error) {
+          console.warn("No se pudo convertir el GPS en dirección:", error);
+          setErrorGPS("Dirección no disponible; se conservaron las coordenadas.");
+        } finally {
+          setRegistrando(false);
+        }
+      },
+      (error) => {
+        const mensajes = {
+          1: "Permiso de ubicación denegado. Activa el GPS y autoriza al navegador.",
+          2: "Ubicación no disponible en este momento.",
+          3: "Se agotó el tiempo de espera del GPS.",
+        };
+        guardarSinGPS(mensajes[error.code] || "No se pudo obtener la ubicación.");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
 
   const guardarEvidencia =
     async () => {
@@ -1362,6 +1349,10 @@ function Sistema({
 
           precision_gps:
             registroEvidencia.precision,
+          direccion_gps: registroEvidencia.direccion,
+          distrito_gps: registroEvidencia.distrito,
+          altitud_gps: registroEvidencia.altitud,
+          precision_altitud_gps: registroEvidencia.precisionAltitud,
 
           ancho_imagen:
             resultadoCalidad.ancho,
@@ -1829,6 +1820,28 @@ function Sistema({
                   : "No disponible"}
               </strong>
             </div>
+
+            <div className="review-data-row">
+              <span>📍 Dirección</span>
+              <strong>{evidenciaSupervisor.direccion_gps || "No disponible"}</strong>
+            </div>
+            <div className="review-data-row">
+              <span>🏙 Distrito</span>
+              <strong>{evidenciaSupervisor.distrito_gps || "No disponible"}</strong>
+            </div>
+            <div className="review-data-row">
+              <span>⛰ Altitud</span>
+              <strong>{evidenciaSupervisor.altitud_gps != null
+                ? `${Number(evidenciaSupervisor.altitud_gps).toFixed(1)} m`
+                : "No disponible"}</strong>
+            </div>
+            {evidenciaSupervisor.latitud != null && evidenciaSupervisor.longitud != null && (
+              <div className="review-data-row">
+                <span>🗺 Mapa</span>
+                <a href={`https://www.google.com/maps?q=${evidenciaSupervisor.latitud},${evidenciaSupervisor.longitud}`}
+                   target="_blank" rel="noopener noreferrer">Ver en Google Maps</a>
+              </div>
+            )}
 
             <div className="review-data-row">
               <span>
@@ -2759,22 +2772,25 @@ function Sistema({
             </div>
 
             <div className="metadata-item">
-              <span>
-                📍
-              </span>
-
+              <span>📍</span>
               <div>
-                <strong>
-                  GPS
-                </strong>
-
-                <p>
-                  {registroEvidencia?.latitud !=
-                  null
-                    ? `${registroEvidencia.latitud}, ${registroEvidencia.longitud}`
-                    : errorGPS ||
-                      "Pendiente"}
-                </p>
+                <strong>Ubicación GPS</strong>
+                {registroEvidencia?.latitud != null ? (
+                  <>
+                    <p><strong>Dirección:</strong> {registroEvidencia.direccion || "No disponible"}</p>
+                    <p><strong>Distrito:</strong> {registroEvidencia.distrito || "No disponible"}</p>
+                    <p><strong>Latitud:</strong> {registroEvidencia.latitud.toFixed(6)}</p>
+                    <p><strong>Longitud:</strong> {registroEvidencia.longitud.toFixed(6)}</p>
+                    <p><strong>Precisión:</strong> {registroEvidencia.precision != null
+                      ? `± ${Math.round(registroEvidencia.precision)} m` : "No disponible"}</p>
+                    <p><strong>Altitud:</strong> {registroEvidencia.altitud != null
+                      ? `${registroEvidencia.altitud.toFixed(1)} m` : "No disponible"}</p>
+                    <p><a href={`https://www.google.com/maps?q=${registroEvidencia.latitud},${registroEvidencia.longitud}`}
+                          target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></p>
+                  </>
+                ) : <p>{errorGPS || (registrando ? "Obteniendo GPS..." : "Pendiente")}</p>}
+                {errorGPS && registroEvidencia?.latitud != null && <p>{errorGPS}</p>}
+                <small>Dirección aproximada © OpenStreetMap contributors</small>
               </div>
             </div>
 
@@ -2811,6 +2827,7 @@ function Sistema({
               }
               disabled={
                 guardando ||
+                registrando ||
                 !miniaturaBlob
               }
             >
