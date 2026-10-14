@@ -1,4 +1,6 @@
 import "./AdminPanel.css";
+import { useState } from "react";
+import GestionUbicaciones from "./GestionUbicaciones";
 
 const modulos = [
   { icono: "🗺️", titulo: "Áreas, zonas y sitios", descripcion: "Organización operativa, zonas geográficas e identificadores de sitio.", paso: "21" },
@@ -13,6 +15,10 @@ const modulos = [
 ];
 
 export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion }) {
+  const [seccion, setSeccion] = useState("inicio");
+  if (seccion === "ubicaciones") return (
+    <div className="app admin-page"><header className="topbar admin-topbar"><button type="button" className="back-button" onClick={() => setSeccion("inicio")}>←</button><div className="admin-header-title"><p className="brand-small">FORCE TELECOM</p><h1>Administración</h1></div></header><main className="content admin-content"><GestionUbicaciones onVolver={() => setSeccion("inicio")} /></main></div>
+  );
   return (
     <div className="app admin-page">
       <header className="topbar admin-topbar">
@@ -54,7 +60,7 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
                 </div>
                 <h4>{modulo.titulo}</h4>
                 <p>{modulo.descripcion}</p>
-                <span className="admin-module-pending">Próximamente</span>
+                {modulo.paso === "21" ? <button type="button" className="admin-entry-button" onClick={() => setSeccion("ubicaciones")}>Administrar →</button> : <span className="admin-module-pending">Próximamente</span>}
               </article>
             ))}
           </div>

@@ -29,3 +29,35 @@
 .admin-entry p { margin: 0; color: #64748b; line-height: 1.45; font-size: .85rem; }
 .admin-entry-button { margin-top: 14px; min-height: 46px; width: 100%; border: none; border-radius: 12px; background: #1e40af; color: white; font-weight: 800; cursor: pointer; }
 @media (max-width: 380px) { .admin-grid { grid-template-columns: 1fr; } }
+
+/* Paso 21: gestor de catálogos */
+.catalogo-container { margin-bottom: 26px; }
+.catalogo-cabecera h2 { margin: 12px 0 6px; }
+.catalogo-cabecera p, .catalogo-aviso { color:#64748b; font-size:.85rem; line-height:1.5; }
+.catalogo-volver { background:transparent; border:0; color:#1d4ed8; padding:5px 0; font-weight:750; cursor:pointer; }
+.catalogo-pestanas { display:flex; gap:5px; margin:16px 0; }
+.catalogo-tab { flex:1; min-width:0; border:1px solid #dbe2ea; border-radius:12px; background:#fff; padding:12px 5px; cursor:pointer; font-weight:750; }
+.catalogo-tab.activa { background:#1e40af; color:white; border-color:#1e40af; }
+.catalogo-tab span { margin-left:3px; opacity:.75; font-size:.75rem; }
+.catalogo-herramientas { display:flex; gap:9px; margin:12px 0; }
+.catalogo-herramientas input, .catalogo-form input, .catalogo-form select, .catalogo-form textarea { width:100%; min-width:0; border:1px solid #cbd5e1; border-radius:10px; padding:11px; font:inherit; background:white; color:#111827; }
+.catalogo-herramientas button, .catalogo-acciones button { border:0; border-radius:10px; background:#1e40af; color:white; padding:11px 15px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.catalogo-filtro { display:flex; align-items:center; gap:8px; font-size:.82rem; color:#475569; margin:12px 0 17px; }
+.catalogo-form { background:white; padding:18px; border:1px solid #bfdbfe; border-radius:18px; display:grid; gap:14px; margin-bottom:18px; }
+.catalogo-form h3 { margin:0; }
+.catalogo-form label { display:grid; gap:6px; font-size:.85rem; font-weight:700; }
+.catalogo-acciones { display:flex; gap:10px; }
+.catalogo-acciones .catalogo-cancelar { background:#e2e8f0; color:#0f172a; }
+.catalogo-lista { display:grid; gap:11px; }
+.catalogo-item { background:white; border:1px solid #e2e8f0; border-radius:15px; padding:16px; }
+.catalogo-item-principal { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+.catalogo-item p { font-size:.81rem; color:#64748b; margin:7px 0; overflow-wrap:anywhere; }
+.catalogo-estado { background:#dcfce7; color:#166534; font-size:.7rem; padding:5px 8px; border-radius:100px; }
+.catalogo-estado.inactivo { background:#f1f5f9; color:#475569; }
+.catalogo-item-acciones { display:flex; gap:9px; margin-top:12px; }
+.catalogo-item-acciones button { border:1px solid #dbe2ea; border-radius:9px; background:#f8fafc; padding:8px 12px; cursor:pointer; }
+.catalogo-error, .catalogo-ok { padding:12px; border-radius:10px; font-size:.85rem; overflow-wrap:anywhere; }
+.catalogo-error { color:#991b1b; background:#fef2f2; }
+.catalogo-ok { color:#166534; background:#f0fdf4; }
+.catalogo-vacio { background:white; padding:22px; border-radius:14px; color:#64748b; text-align:center; }
+.catalogo-acciones button:disabled, .catalogo-item-acciones button:disabled { opacity:.5; cursor:not-allowed; }
