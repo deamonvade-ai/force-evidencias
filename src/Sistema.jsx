@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
+import AdminPanel from "./components/AdminPanel";
+import "./components/AdminPanel.css";
 
 const evidenciasPowerOn = [
   {
@@ -2188,6 +2190,17 @@ function Sistema({
     );
   }
 
+  // Paso 20: Administración independiente, accesible solo al supervisor.
+  if (modo === "supervisor" && pantalla === "administracion") {
+    return (
+      <AdminPanel
+        nombreSupervisor={perfil.nombre_completo}
+        onVolver={() => setPantalla("supervisor")}
+        onCerrarSesion={cerrarSesion}
+      />
+    );
+  }
+
   /* ======================================================
      SUPERVISOR: LISTA DE TRABAJOS
      ====================================================== */
@@ -2238,6 +2251,21 @@ function Sistema({
               ⚠ {errorSupabase}
             </div>
           )}
+
+          <section className="admin-entry" aria-label="Administración">
+            <div className="admin-entry-copy">
+              <span className="admin-entry-label">CONFIGURACIÓN</span>
+              <h3>Administración</h3>
+              <p>Prepara la gestión de áreas, zonas, plantillas y requisitos desde el sistema.</p>
+            </div>
+            <button
+              type="button"
+              className="admin-entry-button"
+              onClick={() => setPantalla("administracion")}
+            >
+              Abrir administración →
+            </button>
+          </section>
 
           <section className="section">
             <div className="section-header">
