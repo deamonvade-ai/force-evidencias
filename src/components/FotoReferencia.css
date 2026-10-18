@@ -1,0 +1,13 @@
+/* Paso 24: estilos independientes del editor del Paso 23 */
+.p24-referencia { padding: 12px; margin: 12px 0; background: #f8fafc; border: 1px solid #dbe5f0; border-radius: 12px; }
+.p24-referencia > strong { display: block; margin-bottom: 8px; font-size: .88rem; }
+.p24-foto { display: block; width: min(100%, 260px); height: auto; max-height: 210px; object-fit: contain; border-radius: 9px; background: #e2e8f0; }
+.p24-referencia a { color: #1d4ed8; text-decoration: none; display: inline-block; }
+.p24-ayuda { display: block; margin: 7px 0; color: #64748b; font-size: .77rem; }
+.p24-error { color: #b91c1c; font-size: .82rem; }
+.p24-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.p24-selector, .p24-acciones button { border-radius: 9px; border: 1px solid #cbd5e1; padding: 8px 11px; font-size: .82rem; font-weight: 700; background: white; color: #1e40af; cursor: pointer; }
+.p24-selector { position: relative; overflow: hidden; display: inline-block; }
+.p24-selector input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.p24-selector:focus-within { outline: 2px solid #2563eb; }
+.p24-bloqueado, .p24-acciones button:disabled { opacity: .55; cursor: not-allowed; }
