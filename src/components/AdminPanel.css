@@ -1,4 +1,4 @@
-/* Paso 20 — Estilos encapsulados del módulo administrativo */
+/* Panel administrativo: estilos compatibles con los pasos 20 a 25 */
 .admin-topbar { gap: 15px; }
 .admin-header-title { flex: 1; min-width: 0; }
 .admin-header-icon { font-size: 1.5rem; }
@@ -11,26 +11,29 @@
 .admin-current-icon { font-size: 1.5rem; }
 .admin-current p { color: #475569; font-size: .86rem; line-height: 1.45; }
 .admin-return-link { border: 0; padding: 0; background: transparent; color: #1d4ed8; font-weight: 800; cursor: pointer; text-align: left; }
+.admin-section { margin-bottom: 28px; }
 .admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-.admin-section-heading h3 { margin: 0; }
+.admin-section-heading h3 { margin: 0; font-size: 1rem; }
 .admin-section-heading span { color: #64748b; font-size: .8rem; }
 .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.admin-module { background: #fff; padding: 17px; border-radius: 17px; box-shadow: 0 6px 20px rgba(15, 23, 42, .05); min-width: 0; }
+.admin-module { display: flex; flex-direction: column; background: #fff; padding: 17px; border-radius: 17px; border: 1px solid #edf1f7; box-shadow: 0 6px 20px rgba(15, 23, 42, .05); min-width: 0; }
 .admin-module-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .admin-module-icon { font-size: 1.4rem; }
-.admin-module-status { color: #64748b; font-size: .7rem; font-weight: 700; }
 .admin-module h4 { font-size: .92rem; margin: 12px 0 6px; }
 .admin-module p { color: #64748b; font-size: .8rem; line-height: 1.45; margin: 0 0 12px; }
-.admin-module-pending { display: inline-block; background: #f1f5f9; color: #64748b; padding: 5px 9px; border-radius: 999px; font-size: .7rem; }
+.admin-module-pending { display: inline-block; align-self: start; background: #f1f5f9; color: #64748b; padding: 5px 9px; border-radius: 999px; font-size: .7rem; margin-top: auto; }
+.admin-module-future { background: #fafbfc; box-shadow: none; }
 .admin-note { margin: 22px 0; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; background: #fff; }
 .admin-note p { color: #64748b; line-height: 1.5; font-size: .85rem; margin-bottom: 0; }
 .admin-entry { background: #fff; border: 1px solid #dbeafe; border-radius: 18px; padding: 18px; margin-bottom: 24px; box-shadow: 0 6px 20px rgba(15, 23, 42, .04); }
 .admin-entry h3 { margin: 8px 0 6px; }
 .admin-entry p { margin: 0; color: #64748b; line-height: 1.45; font-size: .85rem; }
-.admin-entry-button { margin-top: 14px; min-height: 46px; width: 100%; border: none; border-radius: 12px; background: #1e40af; color: white; font-weight: 800; cursor: pointer; }
+.admin-entry-button { margin-top: auto; min-height: 46px; width: 100%; border: none; border-radius: 12px; background: #1e40af; color: white; font-weight: 800; cursor: pointer; }
+.admin-entry-secondary { background: #eaf1ff; color: #1e40af; border: 1px solid #bfdbfe; }
+.admin-entry-button:focus-visible, .admin-return-link:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
 @media (max-width: 380px) { .admin-grid { grid-template-columns: 1fr; } }
 
-/* Paso 21: gestor de catálogos */
+/* Catálogos existentes del Paso 21: se conservan para no alterar pantallas */
 .catalogo-container { margin-bottom: 26px; }
 .catalogo-cabecera h2 { margin: 12px 0 6px; }
 .catalogo-cabecera p, .catalogo-aviso { color:#64748b; font-size:.85rem; line-height:1.5; }
