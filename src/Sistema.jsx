@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import AdminPanel from "./components/AdminPanel";
+import AsignarChecklist from "./components/AsignarChecklist";
+import GestionFotosDinamicas from "./components/GestionFotosDinamicas";
+import RevisionFotosDinamicas from "./components/RevisionFotosDinamicas";
 import "./components/AdminPanel.css";
 
 const evidenciasPowerOn = [
@@ -343,6 +346,9 @@ function Sistema({
   const [trabajos, setTrabajos] =
     useState([]);
 
+  const [versionTrabajo, setVersionTrabajo] = useState(null);
+  const [cargandoVersion, setCargandoVersion] = useState(false);
+
   const [
     trabajoSeleccionado,
     setTrabajoSeleccionado,
@@ -496,6 +502,7 @@ function Sistema({
           fecha_finalizacion,
           tecnico_id,
           tipo_proyecto_id,
+          checklist_version_id,
           tipos_proyecto (
             id,
             nombre,
@@ -585,13 +592,26 @@ function Sistema({
         {}
       );
 
-      await cargarEvidenciasTrabajo(
-        trabajo
-      );
-
-      setPantalla(
-        "power-on"
-      );
+      await cargarEvidenciasTrabajo(trabajo);
+      setVersionTrabajo(null);
+      if (trabajo.checklist_version_id) {
+        setCargandoVersion(true);
+        const { data: version, error: errorVersion } = await supabase
+          .from("ft_checklist_versiones")
+          .select("id,version,contenido,tipo_proyecto_id")
+          .eq("id", trabajo.checklist_version_id).single();
+        setCargandoVersion(false);
+        if (errorVersion || !version) {
+          setErrorSupabase("No se pudo consultar la versión del checklist asignada.");
+          return;
+        }
+        if (String(version.tipo_proyecto_id) !== String(trabajo.tipo_proyecto_id)) {
+          setErrorSupabase("La versión asignada no corresponde al proyecto.");
+          return;
+        }
+        setVersionTrabajo(version);
+      }
+      setPantalla("power-on");
     };
 
   const abrirTrabajoSupervisor =
@@ -2037,6 +2057,8 @@ function Sistema({
             </p>
           </section>
 
+          {trabajoSeleccionado.checklist_version_id && <RevisionFotosDinamicas trabajo={trabajoSeleccionado} />}
+          {!trabajoSeleccionado.checklist_version_id && <>
           <div className="supervisor-stats">
             <div>
               <strong>
@@ -2185,6 +2207,7 @@ function Sistema({
               </div>
             )}
           </section>
+          </>}
         </main>
       </div>
     );
@@ -2251,6 +2274,8 @@ function Sistema({
               ⚠ {errorSupabase}
             </div>
           )}
+
+          <AsignarChecklist trabajos={trabajos} onAsignado={cargarTrabajos} />
 
           <section className="admin-entry" aria-label="Administración">
             <div className="admin-entry-copy">
@@ -2932,7 +2957,8 @@ function Sistema({
                 "Sin ubicación de referencia"}
             </p>
 
-            <div className="project-progress-row">
+            {versionTrabajo ? <p className="project-description">Checklist versión {versionTrabajo.version}: envío de fotografías individuales por requisito.</p> : null}
+            {!versionTrabajo && <div className="project-progress-row">
               <span>
                 Progreso
               </span>
@@ -2940,21 +2966,21 @@ function Sistema({
               <strong>
                 {porcentaje}%
               </strong>
-            </div>
+            </div>}
 
-            <div className="progress-bar">
+            {!versionTrabajo && <div className="progress-bar">
               <div
                 className="progress-value"
                 style={{
                   width: `${porcentaje}%`,
                 }}
               />
-            </div>
+            </div>}
 
-            <div className="progress-counter">
+            {!versionTrabajo && <div className="progress-counter">
               {numeroCompletadas} de{" "}
               {totalEvidencias}
-            </div>
+            </div>}
           </section>
 
           <section className="section">
@@ -2972,7 +2998,9 @@ function Sistema({
             </div>
 
             <div className="checklist">
-              {evidenciasPowerOn.map(
+              {versionTrabajo ? (
+                <GestionFotosDinamicas trabajo={trabajoSeleccionado} version={versionTrabajo} />
+              ) : evidenciasPowerOn.map(
                 (
                   grupo,
                   grupoIndex

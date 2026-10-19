@@ -2,6 +2,7 @@ import "./AdminPanel.css";
 import { useState } from "react";
 import GestionUbicaciones from "./GestionUbicaciones";
 import GestionTiposProyecto from "./GestionTiposProyecto";
+import GestionEtapasEvidencias from "./GestionEtapasEvidencias";
 
 const modulos = [
   { icono: "🗺️", titulo: "Áreas, zonas y sitios", descripcion: "Organización operativa, zonas geográficas e identificadores de sitio.", paso: "21" },
@@ -22,6 +23,9 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
   );
   if (seccion === "tipos") return (
     <div className="app admin-page"><header className="topbar admin-topbar"><button type="button" className="back-button" onClick={() => setSeccion("inicio")}>←</button><div className="admin-header-title"><p className="brand-small">FORCE TELECOM</p><h1>Administración</h1></div></header><main className="content admin-content"><GestionTiposProyecto onVolver={() => setSeccion("inicio")} /></main></div>
+  );
+  if (seccion === "etapas") return (
+    <div className="app admin-page"><header className="topbar admin-topbar"><button type="button" className="back-button" onClick={() => setSeccion("inicio")}>←</button><div className="admin-header-title"><p className="brand-small">FORCE TELECOM</p><h1>Administración</h1></div></header><main className="content admin-content"><GestionEtapasEvidencias onVolver={() => setSeccion("inicio")} /></main></div>
   );
   return (
     <div className="app admin-page">
@@ -64,7 +68,7 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
                 </div>
                 <h4>{modulo.titulo}</h4>
                 <p>{modulo.descripcion}</p>
-                {["21", "22"].includes(modulo.paso) ? <button type="button" className="admin-entry-button" onClick={() => setSeccion(modulo.paso === "21" ? "ubicaciones" : "tipos")}>Administrar →</button> : <span className="admin-module-pending">Próximamente</span>}
+                {["21", "22", "23"].includes(modulo.paso) ? <button type="button" className="admin-entry-button" onClick={() => setSeccion(modulo.paso === "21" ? "ubicaciones" : modulo.paso === "22" ? "tipos" : "etapas")}>Administrar →</button> : <span className="admin-module-pending">Próximamente</span>}
               </article>
             ))}
           </div>

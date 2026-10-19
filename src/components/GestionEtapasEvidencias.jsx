@@ -26,7 +26,18 @@ export default function GestionEtapasEvidencias({ onVolver }) {
   const [aviso, setAviso] = useState("");
   const [modificado, setModificado] = useState(false);
   const [vistaPrevia, setVistaPrevia] = useState(false);
+  const [publicando, setPublicando] = useState(false);
+  const [versiones, setVersiones] = useState([]);
   const [subiendoFotoId, setSubiendoFotoId] = useState(null);
+
+  const cargarVersiones = useCallback(async (id) => {
+    if (!id) { setVersiones([]); return; }
+    const { data, error: e } = await supabase.from("ft_checklist_versiones")
+      .select("id,version,revision_origen,publicado_en")
+      .eq("tipo_proyecto_id", id).order("version", { ascending: false });
+    if (e) setError(`No se pudieron cargar versiones: ${e.message}`);
+    else setVersiones(data ?? []);
+  }, []);
 
   const cargarTipos = useCallback(async () => {
     setCargando(true);
@@ -39,7 +50,8 @@ export default function GestionEtapasEvidencias({ onVolver }) {
   useEffect(() => { void cargarTipos(); }, [cargarTipos]);
 
   useEffect(() => {
-    if (!tipoId) { setEtapas([]); setBorrador(null); return; }
+    if (!tipoId) { setEtapas([]); setBorrador(null); setVersiones([]); return; }
+    void cargarVersiones(tipoId);
     let vigente = true;
     (async () => {
       setCargando(true); setError(""); setAviso(""); setModificado(false); setVistaPrevia(false);
@@ -52,7 +64,7 @@ export default function GestionEtapasEvidencias({ onVolver }) {
       setCargando(false);
     })();
     return () => { vigente = false; };
-  }, [tipoId]);
+  }, [tipoId, cargarVersiones]);
 
   const editar = (transformar) => { setEtapas(prev => transformar(prev)); setModificado(true); setAviso(""); };
   const editarEtapa = (id, patch) => editar(prev => prev.map(x => x.id === id ? { ...x, ...patch } : x));
@@ -141,6 +153,26 @@ export default function GestionEtapasEvidencias({ onVolver }) {
     finally { setGuardando(false); }
   };
 
+  const publicar = async () => {
+    if (!tipoId || !borrador?.id || modificado || guardando || publicando || subiendoFotoId) return;
+    const validacion = validar();
+    if (validacion) { setError(validacion); return; }
+    if (total < 1) { setError("Agrega al menos un requisito antes de publicar."); return; }
+    if (!window.confirm("¿Publicar una versión INMUTABLE de este borrador? Los trabajos existentes NO cambiarán; la asignación a técnicos se habilitará en la siguiente integración.")) return;
+    setPublicando(true); setError(""); setAviso("");
+    try {
+      const { data, error: e } = await supabase.rpc("ft_publicar_checklist", {
+        p_tipo_proyecto_id: Number(tipoId),
+        p_revision_esperada: borrador.revision,
+      });
+      if (e) throw e;
+      const v = data?.[0];
+      setAviso(`Versión ${v?.numero_version ?? "nueva"} publicada como instantánea. Los trabajos existentes no se modificaron.`);
+      await cargarVersiones(tipoId);
+    } catch (e) { setError(`No se pudo publicar: ${e.message}`); }
+    finally { setPublicando(false); }
+  };
+
   return <section className="p23" aria-label="Editor de etapas y requisitos">
     <button type="button" className="p23-link" onClick={() => {
       if (subiendoFotoId) return;
@@ -198,8 +230,14 @@ export default function GestionEtapasEvidencias({ onVolver }) {
           {e.requisitos.map((r,j)=><div key={r.id} className="p23-requisito"><strong>{j+1}. {r.titulo || "Requisito sin título"}</strong><p>{r.instrucciones}</p>{r.referencia_imagen && <FotoReferencia ruta={r.referencia_imagen} soloLectura />}<small>{r.min_fotos}–{r.max_fotos} foto(s) · {r.obligatorio ? "Obligatorio" : "Opcional"}</small></div>)}
         </section>)}
       </div>}
-      <div className="p23-pie"><button type="button" className="p23-guardar" disabled={guardando || Boolean(subiendoFotoId) || !modificado} onClick={guardar}>{guardando ? "Guardando…" : "Guardar borrador"}</button>
-        <p>Publicación y asignación a técnicos: Paso 25. POWER ON actual sigue intacto.</p></div>
+      <div className="p23-pie">
+        <button type="button" className="p23-guardar" disabled={guardando || Boolean(subiendoFotoId) || !modificado} onClick={guardar}>{guardando ? "Guardando…" : "Guardar borrador"}</button>
+        <button type="button" className="p23-alternativo" disabled={!borrador?.id || modificado || total === 0 || guardando || publicando || Boolean(subiendoFotoId)} onClick={publicar}>{publicando ? "Publicando…" : "Publicar nueva versión"}</button>
+        <p>Solo se puede publicar un borrador guardado sin cambios pendientes. Cada publicación crea una versión inmutable. Ningún trabajo existente cambia automáticamente.</p>
+        <h3>Historial de versiones publicadas</h3>
+        {versiones.length === 0 ? <p>Este tipo de proyecto todavía no tiene versiones publicadas.</p> :
+          <ul>{versiones.map(v => <li key={v.id}>Versión {v.version} — {new Date(v.publicado_en).toLocaleString("es-PE")} (revisión de borrador {v.revision_origen})</li>)}</ul>}
+      </div>
     </>}
   </section>;
 }
