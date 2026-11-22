@@ -86,7 +86,7 @@ function FotoGuardada({ foto }) {
   </div>;
 }
 
-export default function GestionFotosDinamicas({ trabajo, version }) {
+export default function GestionFotosDinamicas({ trabajo, version, onResumenCambio }) {
   const [fotos, setFotos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [subiendo, setSubiendo] = useState("");
@@ -107,9 +107,12 @@ export default function GestionFotosDinamicas({ trabajo, version }) {
       .eq("trabajo_id", trabajo.id).eq("checklist_version_id", version.id)
       .order("numero_foto");
     if (e) setError(`No se pudieron leer las fotos: ${e.message}`);
-    else setFotos(data || []);
+    else {
+      setFotos(data || []);
+      onResumenCambio?.({ total: (data || []).length, estado: resEnvio.data?.estado || "borrador" });
+    }
     setCargando(false);
-  }, [trabajo?.id, version?.id]);
+  }, [trabajo?.id, version?.id, onResumenCambio]);
   useEffect(() => { void recargar(); }, [recargar]);
 
   async function subir(req, file) {
@@ -191,6 +194,7 @@ export default function GestionFotosDinamicas({ trabajo, version }) {
     <p>Captura cada foto con su fecha y GPS. Las miniaturas se almacenan en Supabase; conserva los originales en el dispositivo.</p>
     {error && <p className="ft25c-error" role="alert">⚠ {error}</p>}
     {aviso && <p className="ft25c-aviso" role="status">✓ {aviso}</p>}
+    <div className="ft25c-resumen" role="status"><strong>{fotos.length}</strong> fotografías registradas · <strong>{fotos.filter(f => f.estado === "aprobada").length}</strong> aprobadas · <strong>{fotos.filter(f => f.estado === "observada").length}</strong> observadas</div>
     {cargando && <p>Cargando fotografías…</p>}
     {envio && <p className="ft25c-aviso">Estado del envío: {envio.estado}. {envio.estado === "correccion" ? "Corrige únicamente las fotos observadas." : `Último envío: ${new Date(envio.enviado_en).toLocaleString("es-PE")}`}</p>}
     {(version.contenido?.etapas || []).map((etapa, i) => <section className="ft25c-etapa" key={etapa.id}>
