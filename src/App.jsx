@@ -12,104 +12,86 @@ function App() {
   const [errorPerfil, setErrorPerfil] = useState("");
 
   useEffect(() => {
-    inicializarSesion();
+    let vigente = true;
+    let solicitudActual = 0;
+
+    // Ejecutar consultas fuera del callback de Auth evita bloquear los eventos
+    // de Supabase y descarta respuestas de sesiones anteriores.
+    const cargarPerfil = async (usuarioId, solicitud) => {
+      try {
+        const { data, error } = await supabase
+          .from("perfiles")
+          .select("id,nombre_completo,rol,activo")
+          .eq("id", usuarioId)
+          .single();
+
+        if (error) throw error;
+        if (!data?.activo) {
+          throw new Error("Esta cuenta se encuentra desactivada.");
+        }
+        if (data.rol !== "tecnico" && data.rol !== "supervisor") {
+          throw new Error("El usuario no tiene un rol válido.");
+        }
+
+        if (vigente && solicitud === solicitudActual) {
+          setPerfil(data);
+        }
+      } catch (error) {
+        if (vigente && solicitud === solicitudActual) {
+          console.error("Error al cargar perfil:", error);
+          setPerfil(null);
+          setErrorPerfil(
+            error.message || "No se pudo cargar el perfil del usuario."
+          );
+        }
+      } finally {
+        if (vigente && solicitud === solicitudActual) {
+          setCargando(false);
+        }
+      }
+    };
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === "SIGNED_OUT" || !session) {
-          setUsuario(null);
-          setPerfil(null);
-          setCargando(false);
-          return;
-        }
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!vigente) return;
 
-        if (
-          event === "SIGNED_IN" ||
-          event === "TOKEN_REFRESHED" ||
-          event === "INITIAL_SESSION"
-        ) {
-          const user = session.user;
-
-          setUsuario(user);
-
-          await cargarPerfil(user.id);
-        }
-      }
-    );
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const inicializarSesion = async () => {
-    setCargando(true);
-
-    try {
-      const {
-        data: { session },
-        error,
-      } = await supabase.auth.getSession();
-
-      if (error) {
-        throw error;
-      }
-
-      if (!session) {
+      if (event === "SIGNED_OUT" || !session) {
+        solicitudActual += 1;
         setUsuario(null);
         setPerfil(null);
+        setErrorPerfil("");
+        setCargando(false);
         return;
       }
 
-      setUsuario(session.user);
+      if (
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "USER_UPDATED"
+      ) {
+        const solicitud = ++solicitudActual;
+        setUsuario(session.user);
+        setPerfil(null);
+        setErrorPerfil("");
+        setCargando(true);
 
-      await cargarPerfil(session.user.id);
-    } catch (error) {
-      console.error("Error al iniciar sesión:", error);
-
-      setUsuario(null);
-      setPerfil(null);
-    } finally {
-      setCargando(false);
-    }
-  };
-
-  const cargarPerfil = async (usuarioId) => {
-    setErrorPerfil("");
-
-    try {
-      const { data, error } = await supabase
-        .from("perfiles")
-        .select("id,nombre_completo,rol,activo")
-        .eq("id", usuarioId)
-        .single();
-
-      if (error) {
-        throw error;
+        // Nunca esperar una consulta de Supabase dentro de onAuthStateChange.
+        setTimeout(() => {
+          if (vigente && solicitud === solicitudActual) {
+            void cargarPerfil(session.user.id, solicitud);
+          }
+        }, 0);
       }
+      // TOKEN_REFRESHED conserva el perfil ya cargado.
+    });
 
-      if (!data.activo) {
-        await supabase.auth.signOut();
-
-        throw new Error(
-          "Esta cuenta se encuentra desactivada."
-        );
-      }
-
-      setPerfil(data);
-    } catch (error) {
-      console.error("Error al cargar perfil:", error);
-
-      setPerfil(null);
-
-      setErrorPerfil(
-        error.message ||
-          "No se pudo cargar el perfil del usuario."
-      );
-    }
-  };
+    return () => {
+      vigente = false;
+      solicitudActual += 1;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const cerrarSesion = async () => {
     try {
