@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import FotoReferencia from "./FotoReferencia";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
@@ -201,6 +202,7 @@ export default function GestionFotosDinamicas({ trabajo, version }) {
         const lista = propias.filter(f => f.estado !== "observada");
         return <div className="ft25c-requisito" key={req.id}>
           <strong>{req.titulo}</strong><p>{req.instrucciones}</p>
+          {req.referencia_imagen && <FotoReferencia ruta={req.referencia_imagen} soloLectura />}
           <p><b>{propias.length}/{max}</b> fotos cargadas · Mínimo {min} · {req.obligatorio ? "Obligatorio" : "Opcional"}</p>
           <p className="ft25c-estado">{lista.length >= min ? "Mínimo cargado" : "Faltan fotos por enviar"}</p>
           <div className="ft25c-grid">{propias.map(f => <div key={f.id}>
