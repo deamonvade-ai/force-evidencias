@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import "./GestionFotosDinamicas.css";
 
@@ -21,6 +21,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
   const [historial, setHistorial] = useState([]);
   const [envio, setEnvio] = useState(null);
   const [cierre, setCierre] = useState(null);
+  const [versionChecklist, setVersionChecklist] = useState(null);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState("");
@@ -28,20 +29,42 @@ export default function RevisionFotosDinamicas({ trabajo }) {
   const cargar = useCallback(async () => {
     if (!trabajo?.id) return;
     setCargando(true);
-    const [resFotos, resEnvio, resHistorial, resCierre] = await Promise.all([
+    const [resFotos, resEnvio, resHistorial, resCierre, resVersion] = await Promise.all([
       supabase.from("ft_evidencias_fotos").select("id,requisito_id,numero_foto,estado,miniatura_url,observacion,fecha_captura,direccion_gps,precision_gps").eq("trabajo_id", trabajo.id).order("numero_foto"),
       supabase.from("ft_envios_revision").select("id,estado,enviado_en,revisado_en").eq("trabajo_id", trabajo.id).maybeSingle(),
       supabase.from("ft_fotos_historial").select("id,foto_id,registro_anterior,corregido_en").eq("trabajo_id",trabajo.id).order("corregido_en",{ascending:false}),
       supabase.from("ft_cierres_trabajo").select("id,estado,cerrado_en,cerrado_por,total_fotos_aprobadas,total_requisitos_obligatorios").eq("trabajo_id", trabajo.id).maybeSingle(),
+      supabase.from("ft_checklist_versiones").select("id,version,contenido").eq("id", trabajo.checklist_version_id).maybeSingle(),
     ]);
-    setError(resFotos.error?.message || resEnvio.error?.message || resHistorial.error?.message || resCierre.error?.message || "");
+    setError(resFotos.error?.message || resEnvio.error?.message || resHistorial.error?.message || resCierre.error?.message || resVersion.error?.message || (!resVersion.data ? "No se encontró la versión publicada del checklist." : ""));
     if (!resFotos.error) setFotos(resFotos.data || []);
     if (!resEnvio.error) setEnvio(resEnvio.data);
     if (!resHistorial.error) setHistorial(resHistorial.data || []);
     if (!resCierre.error) setCierre(resCierre.data);
+    if (!resVersion.error) setVersionChecklist(resVersion.data);
     setCargando(false);
   }, [trabajo?.id]);
   useEffect(() => { void cargar(); }, [cargar]);
+
+  // El número de fotografía puede repetirse: la identifica la pareja requisito + número.
+  const requisitosPorId = useMemo(() => {
+    const indices = new Map();
+    for (const etapa of versionChecklist?.contenido?.etapas || []) {
+      for (const requisito of etapa.requisitos || []) {
+        indices.set(String(requisito.id), {
+          etapa: etapa.nombre,
+          titulo: requisito.titulo,
+        });
+      }
+    }
+    return indices;
+  }, [versionChecklist]);
+
+  const etiquetaFoto = (requisitoId, numeroFoto) => {
+    const requisito = requisitosPorId.get(String(requisitoId));
+    if (!requisito) return `Requisito no encontrado · Foto ${numeroFoto}`;
+    return `${requisito.etapa} · ${requisito.titulo} · Foto ${numeroFoto}`;
+  };
   async function revisar(foto, estado) {
     const observacion = estado === "observada" ? window.prompt("Indica qué debe corregir el técnico:") : null;
     if (estado === "observada" && !observacion?.trim()) return;
@@ -50,7 +73,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
       p_foto_id: foto.id, p_estado: estado, p_observacion: observacion?.trim() || null,
     });
     if (e) setError(e.message);
-    else { setAviso(`Foto ${foto.numero_foto}: ${estado}.`); await cargar(); }
+    else { setAviso(`${etiquetaFoto(foto.requisito_id, foto.numero_foto)}: ${estado}.`); await cargar(); }
     setOcupado("");
   }
   async function habilitarCorreccion() {
@@ -70,6 +93,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
   }
   return <section className="ft25c ft25c-supervisor">
     <h3>Fotografías del checklist dinámico</h3>
+    {!cargando && <p><strong>{fotos.length}</strong> fotos · {fotos.filter(f => f.estado === "aprobada").length} aprobadas · {fotos.filter(f => f.estado === "observada").length} observadas · {fotos.filter(f => f.estado === "pendiente_revision").length} pendientes</p>}
     {cargando && <p>Cargando revisión…</p>}
     {error && <p className="ft25c-error" role="alert">⚠ {error}</p>}
     {aviso && <p className="ft25c-aviso">✓ {aviso}</p>}
@@ -81,14 +105,14 @@ export default function RevisionFotosDinamicas({ trabajo }) {
     {envio?.estado === "correccion" && <p>El técnico puede corregir las fotos observadas y reenviarlas.</p>}
     {historial.length > 0 && <details className="ft25c-requisito"><summary>Historial de correcciones ({historial.length})</summary>
       {historial.map(h=><article key={h.id} className="ft25c-requisito">
-        <b>Foto {h.registro_anterior?.numero_foto} · versión anterior</b>
+        <b>{etiquetaFoto(h.registro_anterior?.requisito_id, h.registro_anterior?.numero_foto)} · versión anterior</b>
         <p>Corregida: {new Date(h.corregido_en).toLocaleString("es-PE")}</p>
         <p>Observación anterior: {h.registro_anterior?.observacion || "Sin observación"}</p>
         {h.registro_anterior?.miniatura_url && <MiniaturaRevision ruta={h.registro_anterior.miniatura_url}/>}
       </article>)}
     </details>}
     {fotos.map(f => <article className="ft25c-requisito" key={f.id}>
-      <strong>Foto {f.numero_foto}</strong> <small>({f.estado.replaceAll("_", " ")})</small>
+      <strong>{etiquetaFoto(f.requisito_id, f.numero_foto)}</strong> <small>({f.estado.replaceAll("_", " ")})</small>
       <MiniaturaRevision ruta={f.miniatura_url}/>
       <p>Capturada: {new Date(f.fecha_captura).toLocaleString("es-PE")}</p>
       {f.direccion_gps && <p>Ubicación: {f.direccion_gps}</p>}
