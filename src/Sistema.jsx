@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import AdminPanel from "./components/AdminPanel";
 import AsignarChecklist from "./components/AsignarChecklist";
@@ -348,6 +348,8 @@ function Sistema({
 
   const [versionTrabajo, setVersionTrabajo] = useState(null);
   const [cargandoVersion, setCargandoVersion] = useState(false);
+  const [resumenDinamico, setResumenDinamico] = useState({ total: 0, estado: "borrador" });
+  const actualizarResumenDinamico = useCallback((resumen) => setResumenDinamico(resumen), []);
 
   const [
     trabajoSeleccionado,
@@ -584,6 +586,7 @@ function Sistema({
 
   const abrirTrabajoTecnico =
     async (trabajo) => {
+      setResumenDinamico({ total: 0, estado: "borrador" });
       setTrabajoSeleccionado(
         trabajo
       );
@@ -634,6 +637,7 @@ function Sistema({
     };
 
   const volverTrabajos = () => {
+    void cargarTrabajos();
     setTrabajoSeleccionado(
       null
     );
@@ -2213,12 +2217,17 @@ function Sistema({
     );
   }
 
+  const volverDesdeAdministracion = () => {
+    setPantalla("supervisor");
+    void cargarTrabajos();
+  };
+
   // Paso 20: Administración independiente, accesible solo al supervisor.
   if (modo === "supervisor" && pantalla === "administracion") {
     return (
       <AdminPanel
         nombreSupervisor={perfil.nombre_completo}
-        onVolver={() => setPantalla("supervisor")}
+        onVolver={volverDesdeAdministracion}
         onCerrarSesion={cerrarSesion}
       />
     );
@@ -2990,16 +2999,14 @@ function Sistema({
               </h3>
 
               <span>
-                {
-                  numeroCompletadas
-                }{" "}
-                enviadas
+                {versionTrabajo ? resumenDinamico.total : numeroCompletadas}{" "}
+                {versionTrabajo ? "registradas" : "enviadas"}
               </span>
             </div>
 
             <div className="checklist">
               {versionTrabajo ? (
-                <GestionFotosDinamicas trabajo={trabajoSeleccionado} version={versionTrabajo} />
+                <GestionFotosDinamicas trabajo={trabajoSeleccionado} version={versionTrabajo} onResumenCambio={actualizarResumenDinamico} />
               ) : evidenciasPowerOn.map(
                 (
                   grupo,
