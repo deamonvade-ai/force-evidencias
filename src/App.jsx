@@ -14,6 +14,7 @@ function App() {
   useEffect(() => {
     let vigente = true;
     let solicitudActual = 0;
+    let usuarioSesionId = null;
 
     // Ejecutar consultas fuera del callback de Auth evita bloquear los eventos
     // de Supabase y descarta respuestas de sesiones anteriores.
@@ -57,6 +58,7 @@ function App() {
       if (!vigente) return;
 
       if (event === "SIGNED_OUT" || !session) {
+        usuarioSesionId = null;
         solicitudActual += 1;
         setUsuario(null);
         setPerfil(null);
@@ -70,12 +72,22 @@ function App() {
         event === "SIGNED_IN" ||
         event === "USER_UPDATED"
       ) {
-        const solicitud = ++solicitudActual;
-        setUsuario(session.user);
-        setPerfil(null);
-        setErrorPerfil("");
-        setCargando(true);
+        const mismoUsuario = usuarioSesionId === session.user.id;
+        // Supabase puede volver a emitir SIGNED_IN al recuperar el foco.
+        // No desmontar Sistema: hacerlo restablece la navegación al inicio.
+        if (mismoUsuario && event !== "USER_UPDATED") return;
 
+        usuarioSesionId = session.user.id;
+        const solicitud = ++solicitudActual;
+
+        if (!mismoUsuario) {
+          setUsuario(session.user);
+          setPerfil(null);
+          setErrorPerfil("");
+          setCargando(true);
+        }
+
+        // USER_UPDATED actualiza el perfil sin ocultar la pantalla actual.
         // Nunca esperar una consulta de Supabase dentro de onAuthStateChange.
         setTimeout(() => {
           if (vigente && solicitud === solicitudActual) {
