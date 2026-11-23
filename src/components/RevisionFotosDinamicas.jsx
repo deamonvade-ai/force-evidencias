@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import UbicacionFoto from "./UbicacionFoto";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
@@ -30,7 +31,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
     if (!trabajo?.id) return;
     setCargando(true);
     const [resFotos, resEnvio, resHistorial, resCierre, resVersion] = await Promise.all([
-      supabase.from("ft_evidencias_fotos").select("id,requisito_id,numero_foto,estado,miniatura_url,observacion,fecha_captura,direccion_gps,precision_gps").eq("trabajo_id", trabajo.id).order("numero_foto"),
+      supabase.from("ft_evidencias_fotos").select("id,requisito_id,numero_foto,estado,miniatura_url,observacion,fecha_captura,direccion_gps,precision_gps,latitud,longitud").eq("trabajo_id", trabajo.id).order("numero_foto"),
       supabase.from("ft_envios_revision").select("id,estado,enviado_en,revisado_en").eq("trabajo_id", trabajo.id).maybeSingle(),
       supabase.from("ft_fotos_historial").select("id,foto_id,registro_anterior,corregido_en").eq("trabajo_id",trabajo.id).order("corregido_en",{ascending:false}),
       supabase.from("ft_cierres_trabajo").select("id,estado,cerrado_en,cerrado_por,total_fotos_aprobadas,total_requisitos_obligatorios").eq("trabajo_id", trabajo.id).maybeSingle(),
@@ -115,7 +116,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
       <strong>{etiquetaFoto(f.requisito_id, f.numero_foto)}</strong> <small>({f.estado.replaceAll("_", " ")})</small>
       <MiniaturaRevision ruta={f.miniatura_url}/>
       <p>Capturada: {new Date(f.fecha_captura).toLocaleString("es-PE")}</p>
-      {f.direccion_gps && <p>Ubicación: {f.direccion_gps}</p>}
+      <UbicacionFoto foto={f} />
       {f.observacion && <p>Observación: {f.observacion}</p>}
       {envio?.estado === "enviado" && f.estado === "pendiente_revision" && <div className="ft25c-actions">
         <button type="button" disabled={!!ocupado} onClick={() => revisar(f, "aprobada")}>✓ Aprobar</button>
