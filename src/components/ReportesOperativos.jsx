@@ -22,7 +22,12 @@ async function leerTabla(nombre, columnas) {
 
 const dia = (fecha) => fecha ? new Date(fecha).toLocaleDateString("es-PE") : "—";
 const porcentaje = (parte, total) => total ? Math.round((parte / total) * 100) + "%" : "0%";
-const csvCampo = (valor) => '"' + String(valor ?? "").replaceAll('"', '""') + '"';
+const csvCampo = (valor) => {
+  const texto = String(valor ?? "");
+  // Evita que Excel interprete cadenas del CSV como fórmulas.
+  const seguro = /^\s*[=+\-@]/.test(texto) ? "'" + texto : texto;
+  return '"' + seguro.replaceAll('"', '""') + '"';
+};
 
 export default function ReportesOperativos({ onVolver }) {
   const [datos, setDatos] = useState(null);
@@ -45,6 +50,7 @@ export default function ReportesOperativos({ onVolver }) {
         leerTabla("ft_cierres_trabajo", "id,trabajo_id,cerrado_en"),
         leerTabla("tecnicos", "id,nombre_completo"),
         leerTabla("tipos_proyecto", "id,nombre"),
+        leerTabla("ft_visitas_trabajo", "id,trabajo_id,checkin_en,checkout_en"),
       ]);
       setDatos({
         trabajos: resultados[0],
@@ -54,6 +60,7 @@ export default function ReportesOperativos({ onVolver }) {
         cierres: resultados[4],
         tecnicos: resultados[5],
         tipos: resultados[6],
+        visitas: resultados[7],
       });
     } catch (e) {
       setError(e.message || "No se pudieron cargar los indicadores.");
@@ -72,6 +79,7 @@ export default function ReportesOperativos({ onVolver }) {
     const cierres = new Map(datos.cierres.map(c => [String(c.trabajo_id), c.cerrado_en]));
     const fotosPorTrabajo = new Map();
     const clasicasPorTrabajo = new Map();
+    const visitasPorTrabajo = new Map();
 
     for (const f of datos.fotos) {
       const id = String(f.trabajo_id);
@@ -85,6 +93,19 @@ export default function ReportesOperativos({ onVolver }) {
     for (const f of datos.clasicas) {
       const id = String(f.trabajo_id);
       clasicasPorTrabajo.set(id, (clasicasPorTrabajo.get(id) || 0) + 1);
+    }
+    for (const v of datos.visitas) {
+      const id = String(v.trabajo_id);
+      const cuenta = visitasPorTrabajo.get(id) || { visitasTotal: 0, visitasCompletadas: 0, visitasAbiertas: 0, minutosVisita: 0 };
+      cuenta.visitasTotal += 1;
+      if (v.checkout_en) {
+        cuenta.visitasCompletadas += 1;
+        const duracion = (new Date(v.checkout_en).getTime() - new Date(v.checkin_en).getTime()) / 60000;
+        if (Number.isFinite(duracion) && duracion >= 0) cuenta.minutosVisita += duracion;
+      } else {
+        cuenta.visitasAbiertas += 1;
+      }
+      visitasPorTrabajo.set(id, cuenta);
     }
 
     return datos.trabajos.map(t => {
@@ -102,6 +123,7 @@ export default function ReportesOperativos({ onVolver }) {
         cierre: cierre || t.fecha_finalizacion || null,
         ...resumen,
         clasicas: clasicasPorTrabajo.get(id) || 0,
+        ...(visitasPorTrabajo.get(id) || { visitasTotal: 0, visitasCompletadas: 0, visitasAbiertas: 0, minutosVisita: 0 }),
       };
     }).sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
   }, [datos]);
@@ -125,14 +147,18 @@ export default function ReportesOperativos({ onVolver }) {
     aprobadas: visibles.reduce((n, f) => n + f.aprobadas, 0),
     observadas: visibles.reduce((n, f) => n + f.observadas, 0),
     clasicas: visibles.reduce((n, f) => n + f.clasicas, 0),
+    visitas: visibles.reduce((n, f) => n + f.visitasTotal, 0),
+    visitasCompletadas: visibles.reduce((n, f) => n + f.visitasCompletadas, 0),
+    visitasAbiertas: visibles.reduce((n, f) => n + f.visitasAbiertas, 0),
   }), [visibles]);
 
   const exportar = () => {
     if (!visibles.length) return;
-    const cabecera = ["Código", "Inicio", "Tipo de proyecto", "Técnico", "Estado", "Fecha de cierre", "Fotos dinámicas", "Aprobadas", "Observadas", "Pendientes", "Evidencias clásicas"];
+    const cabecera = ["Código", "Inicio", "Tipo de proyecto", "Técnico", "Estado", "Fecha de cierre", "Fotos dinámicas", "Aprobadas", "Observadas", "Pendientes", "Evidencias clásicas", "Visitas GPS", "Visitas completas", "Visitas abiertas", "Minutos de visitas completas"];
     const filasCsv = visibles.map(f => [
       f.codigo, dia(f.fecha), f.tipo, f.tecnico, f.situacion, dia(f.cierre),
       f.total, f.aprobadas, f.observadas, f.pendientes, f.clasicas,
+      f.visitasTotal, f.visitasCompletadas, f.visitasAbiertas, Math.round(f.minutosVisita),
     ]);
     const contenido = "\uFEFF" + [cabecera, ...filasCsv].map(fila => fila.map(csvCampo).join(";")).join("\r\n");
     const blob = new Blob([contenido], { type: "text/csv;charset=utf-8;" });
@@ -149,7 +175,7 @@ export default function ReportesOperativos({ onVolver }) {
   return <section className="ro" aria-label="Reportes operativos">
     <button type="button" className="catalogo-volver" onClick={onVolver}>← Volver a Administración</button>
     <div className="ro-heading">
-      <div><h2>Indicadores y reportes operativos</h2><p>Resumen de trabajos registrados y fotografías almacenadas en Force Evidencias.</p></div>
+      <div><h2>Indicadores y reportes operativos</h2><p>Resumen de trabajos, evidencias y visitas GPS registradas en Force Evidencias.</p></div>
       <button type="button" disabled={cargando} onClick={() => void cargar()}>{cargando ? "Actualizando…" : "Actualizar"}</button>
     </div>
     {error && <p className="catalogo-error" role="alert">⚠ {error}</p>}
@@ -170,6 +196,8 @@ export default function ReportesOperativos({ onVolver }) {
       <article><span>En corrección</span><strong>{resumen.correccion}</strong><small>Con observaciones por corregir</small></article>
       <article><span>Fotos dinámicas</span><strong>{resumen.fotos}</strong><small>{resumen.aprobadas} aprobadas · {resumen.observadas} observadas</small></article>
       <article><span>Evidencias clásicas</span><strong>{resumen.clasicas}</strong><small>POWER ON, contadas por separado</small></article>
+      <article><span>Visitas GPS</span><strong>{resumen.visitas}</strong><small>{resumen.visitasCompletadas} completadas</small></article>
+      <article><span>Visitas abiertas</span><strong>{resumen.visitasAbiertas}</strong><small>Entradas sin salida registrada</small></article>
     </div>
     <div className="ro-acciones">
       <p>Se muestran <strong>{visibles.length}</strong> trabajos. La aprobación corresponde solo a fotografías dinámicas.</p>
@@ -177,16 +205,16 @@ export default function ReportesOperativos({ onVolver }) {
     </div>
     <div className="ro-tabla-scroll">
       <table className="ro-tabla">
-        <thead><tr><th>Trabajo</th><th>Proyecto</th><th>Técnico</th><th>Inicio</th><th>Estado</th><th>Fotos dinámicas</th><th>Clásicas</th><th>Cierre</th></tr></thead>
+        <thead><tr><th>Trabajo</th><th>Proyecto</th><th>Técnico</th><th>Inicio</th><th>Estado</th><th>Fotos dinámicas</th><th>Clásicas</th><th>Visitas GPS</th><th>Cierre</th></tr></thead>
         <tbody>
           {visibles.map(f => <tr key={f.codigo}>
             <td><strong>{f.codigo}</strong></td><td>{f.tipo}</td><td>{f.tecnico}</td><td>{dia(f.fecha)}</td>
-            <td>{f.situacion}</td><td>{f.total} ({f.aprobadas} aprobadas)</td><td>{f.clasicas}</td><td>{dia(f.cierre)}</td>
+            <td>{f.situacion}</td><td>{f.total} ({f.aprobadas} aprobadas)</td><td>{f.clasicas}</td><td>{f.visitasTotal} ({f.visitasCompletadas} completas)</td><td>{dia(f.cierre)}</td>
           </tr>)}
-          {!visibles.length && <tr><td colSpan={8}>{cargando ? "Cargando datos…" : "No hay trabajos para los filtros seleccionados."}</td></tr>}
+          {!visibles.length && <tr><td colSpan={9}>{cargando ? "Cargando datos…" : "No hay trabajos para los filtros seleccionados."}</td></tr>}
         </tbody>
       </table>
     </div>
-    <p className="ro-nota">Los indicadores son descriptivos y corresponden a registros existentes en Supabase. No incluyen evaluación automática de calidad fotográfica ni equivalen a un historial de asistencia GPS.</p>
+    <p className="ro-nota">Los indicadores corresponden a registros existentes en Supabase. Las visitas se agrupan por trabajo y se filtran según la fecha de inicio del trabajo; no se verifican contra una geocerca. El CSV incluye conteos y duración, pero no coordenadas personales.</p>
   </section>;
 }
