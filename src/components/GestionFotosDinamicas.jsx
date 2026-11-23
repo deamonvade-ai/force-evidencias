@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import FotoReferencia from "./FotoReferencia";
+import UbicacionFoto from "./UbicacionFoto";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
@@ -87,6 +88,7 @@ function FotoGuardada({ foto }) {
   return <div className="ft25c-foto">
     {url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Foto ${foto.numero_foto}`} /></a> : <span>Miniatura no disponible</span>}
     <small>Foto {foto.numero_foto} · {foto.estado.replaceAll("_", " ")}</small>
+    <UbicacionFoto foto={foto} />
     {foto.observacion && <small>Observación: {foto.observacion}</small>}
   </div>;
 }
@@ -108,7 +110,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
     if (resEnvio.error) setError(`No se pudo consultar el envío: ${resEnvio.error.message}`);
     else setEnvio(resEnvio.data);
     const { data, error: e } = await supabase.from("ft_evidencias_fotos")
-      .select("id,trabajo_id,requisito_id,numero_foto,estado,miniatura_url,observacion")
+      .select("id,trabajo_id,requisito_id,numero_foto,estado,miniatura_url,observacion,latitud,longitud,precision_gps,direccion_gps")
       .eq("trabajo_id", trabajo.id).eq("checklist_version_id", version.id)
       .order("numero_foto");
     if (e) setError(`No se pudieron leer las fotos: ${e.message}`);
@@ -196,7 +198,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
   }
   return <div className="ft25c">
     <h3>Checklist publicado · Versión {version.version}</h3>
-    <p>Captura cada foto con su fecha y GPS. Las miniaturas se almacenan en Supabase; conserva los originales en el dispositivo.</p>
+    <p>Captura cada foto con su fecha y GPS. Las miniaturas se almacenan en Supabase; conserva los originales en el dispositivo. La ubicación corresponde al dispositivo al cargar la imagen, no necesariamente al lugar donde se tomó.</p>
     {error && <p className="ft25c-error" role="alert">⚠ {error}</p>}
     {aviso && <p className="ft25c-aviso" role="status">✓ {aviso}</p>}
     <div className="ft25c-resumen" role="status"><strong>{fotos.length}</strong> fotografías registradas · <strong>{fotos.filter(f => f.estado === "aprobada").length}</strong> aprobadas · <strong>{fotos.filter(f => f.estado === "observada").length}</strong> observadas</div>
