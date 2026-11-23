@@ -30,3 +30,5 @@ dev-dist/
 *.njsproj
 *.sln
 *.sw?
+# Reporte generado de pruebas CPF (la compilación lo recrea)
+/public/qa/cpf-latest.json
