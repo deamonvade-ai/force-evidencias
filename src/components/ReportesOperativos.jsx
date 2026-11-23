@@ -31,7 +31,7 @@ const csvCampo = (valor) => {
   return '"' + seguro.replaceAll('"', '""') + '"';
 };
 
-export default function ReportesOperativos({ onVolver }) {
+export default function ReportesOperativos({ onVolver, ocultarVolver = false }) {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -201,7 +201,7 @@ export default function ReportesOperativos({ onVolver }) {
   };
 
   return <section className="ro" aria-label="Reportes operativos">
-    <button type="button" className="catalogo-volver" onClick={onVolver}>← Volver a Administración</button>
+    {!ocultarVolver && <button type="button" className="catalogo-volver" onClick={onVolver}>← Volver a Administración</button>}
     <div className="ro-heading">
       <div><h2>Indicadores y reportes operativos</h2><p>Resumen de trabajos, evidencias y visitas GPS registradas en Force Evidencias.</p></div>
       <button type="button" disabled={cargando} onClick={() => void cargar()}>{cargando ? "Actualizando…" : "Actualizar"}</button>
