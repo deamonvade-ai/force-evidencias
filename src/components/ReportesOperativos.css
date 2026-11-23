@@ -36,3 +36,21 @@
 .ro-kpi-grid small{font-size:.73rem;color:#64748b;line-height:1.4;}
 @media(max-width:850px){.ro-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:430px){.ro-kpi-grid{grid-template-columns:1fr;}}
+
+.ro-cpf{border:1px solid #c4d6f1;border-radius:13px;background:#f8fbff;padding:15px;display:grid;gap:12px}
+.ro-cpf-head{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.ro-cpf-head strong{font-size:.94rem;color:#142f5b}
+.ro-cpf-head p,.ro-cpf-aviso{font-size:.78rem;color:#475569;line-height:1.55;margin:5px 0 0}
+.ro-cpf-head button{border:0;border-radius:8px;background:#1e40af;color:white;padding:9px 10px;font-weight:700;cursor:pointer}
+.ro-cpf-body{display:grid;gap:10px}
+.ro-cpf-main{display:grid;gap:5px}
+.ro-cpf-main>span{font-size:.77rem;font-weight:700;color:#475569}
+.ro-cpf-main>strong{font-size:1.7rem;color:#142f5b}
+.ro-cpf-main small{font-size:.76rem;color:#64748b}
+.ro-cpf-casos{font-size:.8rem}
+.ro-cpf-casos summary{cursor:pointer;font-weight:700}
+.ro-cpf-scroll{max-height:370px;overflow:auto;margin-top:10px}
+.ro-cpf-scroll table{border-collapse:collapse;width:100%;min-width:560px}
+.ro-cpf-scroll td,.ro-cpf-scroll th{border:1px solid #dbe5f0;text-align:left;padding:8px}
+.ro-cpf-body>a{font-size:.8rem;color:#1d40af;font-weight:700}
+@media(max-width:550px){.ro-cpf-head{flex-direction:column;align-items:stretch}}
