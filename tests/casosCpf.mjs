@@ -3,6 +3,7 @@
  * Ningún resultado se marca aprobado sin ejecutar su comprobación.
  */
 import assert from "node:assert/strict";
+import { limpiarCargaFallida } from "../src/lib/recuperacionStorage.js";
 import {
   dimensionesValidas, brilloValido, evaluarChecklist, puedeRevisarFoto,
   puedeHabilitarCorreccion, puedeCorregirFoto, puedeFinalizarFotos,
@@ -59,4 +60,27 @@ export const casos = [
       {aprobados:1,ejecutados:2,fallidos:1,porcentaje:50});
   }),
   caso("CPF-026","CPF","No inventa CPF sin casos ejecutados",() => assert.equal(calcularCpf([]).porcentaje,null)),
+  caso("CPF-027","Storage","Limpia solo ruta temporal válida tras error de registro",async () => {
+    const ruta="11111111-1111-4111-8111-111111111111/123/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.jpg";
+    let removida="";
+    const storage={remove:async paths=>{removida=paths[0];return {data:[{name:ruta}],error:null};}};
+    assert.equal(await limpiarCargaFallida(storage,ruta),true);
+    assert.equal(removida,ruta);
+  }),
+  caso("CPF-028","Storage","No borra rutas arbitrarias, ni formato distinto de JPEG",async () => {
+    let invocaciones=0;
+    const storage={remove:async()=>{invocaciones++;return {data:[],error:null};}};
+    assert.equal(await limpiarCargaFallida(storage,"../../evidencias/important.jpg"),false);
+    assert.equal(await limpiarCargaFallida(storage,"public/imagen.webp"),false);
+    assert.equal(await limpiarCargaFallida(storage,null),false);
+    assert.equal(invocaciones,0);
+  }),
+  caso("CPF-029","Storage","No confirma limpieza cuando Storage rechaza eliminar",async () => {
+    const ruta="11111111-1111-4111-8111-111111111111/123/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.jpg";
+    assert.equal(await limpiarCargaFallida({remove:async()=>({data:null,error:{message:"not permitted"}})},ruta),false);
+  }),
+  caso("CPF-030","Storage","No confunde eliminación vacía con eliminación exitosa",async () => {
+    const ruta="11111111-1111-4111-8111-111111111111/123/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.jpg";
+    assert.equal(await limpiarCargaFallida({remove:async()=>({data:[],error:null})},ruta),false);
+  }),
 ];
