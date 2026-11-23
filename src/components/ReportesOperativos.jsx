@@ -51,6 +51,7 @@ export default function ReportesOperativos({ onVolver }) {
         leerTabla("tecnicos", "id,nombre_completo"),
         leerTabla("tipos_proyecto", "id,nombre"),
         leerTabla("ft_visitas_trabajo", "id,trabajo_id,checkin_en,checkout_en"),
+        leerTabla("ft_kpi_primer_ciclo", "trabajo_id,primer_envio_en,requisitos_obligatorios,requisitos_cubiertos,primera_revision_en,fotos_revisadas_primera_revision,fotos_aprobadas_primera_revision,fotos_observadas_primera_revision"),
       ]);
       setDatos({
         trabajos: resultados[0],
@@ -61,6 +62,7 @@ export default function ReportesOperativos({ onVolver }) {
         tecnicos: resultados[5],
         tipos: resultados[6],
         visitas: resultados[7],
+        primerosCiclos: resultados[8],
       });
     } catch (e) {
       setError(e.message || "No se pudieron cargar los indicadores.");
@@ -80,6 +82,7 @@ export default function ReportesOperativos({ onVolver }) {
     const fotosPorTrabajo = new Map();
     const clasicasPorTrabajo = new Map();
     const visitasPorTrabajo = new Map();
+    const kpisPorTrabajo = new Map(datos.primerosCiclos.map(c => [String(c.trabajo_id), c]));
 
     for (const f of datos.fotos) {
       const id = String(f.trabajo_id);
@@ -115,6 +118,7 @@ export default function ReportesOperativos({ onVolver }) {
       const resumen = fotosPorTrabajo.get(id) || { total: 0, aprobadas: 0, observadas: 0, pendientes: 0 };
       const situacion = cierre ? "Finalizado" : envio === "enviado" ? "En revisión" : envio === "correccion" ? "En corrección" : envio === "revisado" ? "Revisado" : t.estado === "finalizado" ? "Finalizado" : "En proceso";
       return {
+        id: t.id,
         codigo: t.codigo,
         fecha: t.fecha_inicio,
         tipo: tipos.get(String(t.tipo_proyecto_id)) || "Sin tipo",
@@ -123,6 +127,7 @@ export default function ReportesOperativos({ onVolver }) {
         cierre: cierre || t.fecha_finalizacion || null,
         ...resumen,
         clasicas: clasicasPorTrabajo.get(id) || 0,
+        cicloKpi: kpisPorTrabajo.get(id) || null,
         ...(visitasPorTrabajo.get(id) || { visitasTotal: 0, visitasCompletadas: 0, visitasAbiertas: 0, minutosVisita: 0 }),
       };
     }).sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
@@ -151,6 +156,31 @@ export default function ReportesOperativos({ onVolver }) {
     visitasCompletadas: visibles.reduce((n, f) => n + f.visitasCompletadas, 0),
     visitasAbiertas: visibles.reduce((n, f) => n + f.visitasAbiertas, 0),
   }), [visibles]);
+
+  // KPI académicos: se calculan exclusivamente con datos del primer ciclo
+  // capturados desde la fase 5. Los trabajos anteriores NO se reconstruyen.
+  const indicadores = useMemo(() => {
+    const ciclos = visibles.map(f => f.cicloKpi).filter(Boolean);
+    const conObligatorios = ciclos.filter(c => Number(c.requisitos_obligatorios) > 0);
+    const suma = (arr, campo) => arr.reduce((n, c) => n + Number(c[campo] || 0), 0);
+    const req = suma(conObligatorios, "requisitos_obligatorios");
+    const cubiertos = suma(conObligatorios, "requisitos_cubiertos");
+    const revisados = ciclos.filter(c => c.primera_revision_en && Number(c.fotos_revisadas_primera_revision) > 0);
+    const fotosRevisadas = suma(revisados, "fotos_revisadas_primera_revision");
+    const fotosAprobadas = suma(revisados, "fotos_aprobadas_primera_revision");
+    const tiempos = revisados.map(c =>
+      (new Date(c.primera_revision_en).getTime() - new Date(c.primer_envio_en).getTime()) / 3600000
+    ).filter(n => Number.isFinite(n) && n >= 0);
+    const sinReproceso = revisados.filter(c => Number(c.fotos_observadas_primera_revision) === 0).length;
+    const fmt = (n, precision = 1) => n === null ? "N/D" : n.toFixed(precision).replace(".", ",");
+    return [
+      { codigo: "PCE", nombre: "Completitud al primer envío", valor: req > 0 ? fmt(cubiertos / req * 100) + " %" : "N/D", meta: "≥ 95 %", muestra: conObligatorios.length + " trabajos medidos", ayuda: "Requisitos obligatorios cubiertos al primer envío" },
+      { codigo: "TPR", nombre: "Tiempo de primera revisión", valor: tiempos.length ? fmt(tiempos.reduce((a,b)=>a+b,0) / tiempos.length, 2) + " h" : "N/D", meta: "≤ 4 h", muestra: tiempos.length + " primeras revisiones", ayuda: "Del primer envío a la primera revisión completa" },
+      { codigo: "PEV", nombre: "Evidencias validadas a la primera", valor: fotosRevisadas > 0 ? fmt(fotosAprobadas / fotosRevisadas * 100) + " %" : "N/D", meta: "≥ 90 %", muestra: fotosRevisadas + " fotografías revisadas", ayuda: "Aprobadas inicialmente / revisadas inicialmente" },
+      { codigo: "CPF", nombre: "Casos funcionales aprobados", valor: "N/D", meta: "≥ 95 %", muestra: "Sin registro estructurado de pruebas", ayuda: "Se mide con acta de casos aprobados / casos ejecutados; no se infiere del historial de trabajos" },
+      { codigo: "PTSR", nombre: "Trabajos sin reproceso inicial", valor: revisados.length ? fmt(sinReproceso / revisados.length * 100) + " %" : "N/D", meta: "≥ 85 %", muestra: revisados.length + " trabajos revisados", ayuda: "Sin fotografías observadas en la primera revisión" },
+    ];
+  }, [visibles]);
 
   const exportar = () => {
     if (!visibles.length) return;
@@ -205,6 +235,20 @@ export default function ReportesOperativos({ onVolver }) {
       <article><span>Visitas GPS</span><strong>{resumen.visitas}</strong><small>{resumen.visitasCompletadas} completadas</small></article>
       <article><span>Visitas abiertas</span><strong>{resumen.visitasAbiertas}</strong><small>Entradas sin salida registrada</small></article>
     </div>
+    <section className="ro-kpi" aria-label="KPIs académicos PPP II">
+      <h3>KPIs del informe de PPP II</h3>
+      <p>Indicadores del primer ciclo de revisión, calculados solo con registros capturados desde su habilitación. N/D significa que todavía no existe una muestra histórica válida.</p>
+      <div className="ro-kpi-grid">
+        {indicadores.map(k => <article key={k.codigo}>
+          <div className="ro-kpi-heading"><strong>{k.codigo}</strong><span>Meta {k.meta}</span></div>
+          <h4>{k.nombre}</h4>
+          <strong className="ro-kpi-value">{k.valor}</strong>
+          <small>{k.muestra}</small>
+          <small>{k.ayuda}</small>
+        </article>)}
+      </div>
+      <p>Las líneas base del Word (65 %, 24 h y 70 %) son estimaciones por validar, no resultados reales. El CPF debe sustentarse con actas de pruebas, no con los datos operativos de Supabase.</p>
+    </section>
     <div className="ro-acciones">
       <p>Se muestran <strong>{visibles.length}</strong> trabajos. La aprobación corresponde solo a fotografías dinámicas.</p>
       <button type="button" disabled={!visibles.length || cargando} onClick={exportar}>Exportar CSV</button>
