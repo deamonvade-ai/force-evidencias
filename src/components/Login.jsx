@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import "./Login.css";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -55,7 +56,7 @@ function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-logo">
-          <img src="/logo-force-telecom.webp" alt="Logotipo de Force Telecom" width="132" height="163" />
+          <img src="/logo-force-telecom.webp" alt="Logotipo de Force Telecom" width="78" height="78" />
         </div>
 
         <p className="login-brand">FORCE TELECOM</p>
