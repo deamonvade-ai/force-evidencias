@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-label="Conectores revisados: imagen ficticia de simulación">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#092336"/><stop offset="1" stop-color="#1e4d57"/></linearGradient><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#476879" stroke-opacity=".25"/></pattern></defs>
+<rect width="960" height="640" fill="url(#bg)"/><rect width="960" height="640" fill="url(#grid)"/>
+<rect x="55" y="58" width="850" height="525" rx="25" fill="#0c1b2b" stroke="#628f97" stroke-opacity=".5" stroke-width="4"/>
+<rect x="115" y="225" width="730" height="250" rx="15" fill="#182d3b" stroke="#91bbc5" stroke-width="4"/><rect x="170" y="295" width="220" height="92" rx="8" fill="#071a25" stroke="#b7d6e0" stroke-width="5"/><rect x="210" y="325" width="66" height="43" rx="4" fill="#d6f0e2" stroke="#69aeb8" stroke-width="3"/><rect x="300" y="325" width="66" height="43" rx="4" fill="#d6f0e2" stroke="#69aeb8" stroke-width="3"/><g stroke-width="13" fill="none"><path d="M245 350 C225 475 200 490 105 560" stroke="#e5c43b"/><path d="M335 350 C360 470 420 490 450 570" stroke="#e5c43b"/></g><circle cx="245" cy="345" r="18" fill="none" stroke="#69e3bf" stroke-width="5"/><circle cx="335" cy="345" r="18" fill="none" stroke="#69e3bf" stroke-width="5"/>
+<rect x="55" y="58" width="850" height="73" rx="24" fill="#255c76"/><rect x="55" y="99" width="850" height="32" fill="#255c76"/>
+<text x="82" y="106" fill="#f2ffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">Conectores revisados</text>
+<text x="82" y="530" fill="#e2f2f4" font-family="Arial, sans-serif" font-size="22">Nueva ilustración de ejemplo</text>
+<rect x="610" y="545" width="266" height="42" rx="9" fill="#ffd36b"/>
+<text x="743" y="573" fill="#18272a" font-family="Arial, sans-serif" font-size="22" text-anchor="middle" font-weight="bold">IMAGEN SIMULADA</text>
+</svg>
