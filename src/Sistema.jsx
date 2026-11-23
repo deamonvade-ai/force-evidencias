@@ -4,6 +4,7 @@ import AdminPanel from "./components/AdminPanel";
 import AsignarChecklist from "./components/AsignarChecklist";
 import GestionFotosDinamicas from "./components/GestionFotosDinamicas";
 import RevisionFotosDinamicas from "./components/RevisionFotosDinamicas";
+import VisitasTrabajo from "./components/VisitasTrabajo";
 import "./components/AdminPanel.css";
 
 const evidenciasPowerOn = [
@@ -505,6 +506,7 @@ function Sistema({
           tecnico_id,
           tipo_proyecto_id,
           checklist_version_id,
+          sitio_id,
           tipos_proyecto (
             id,
             nombre,
@@ -2061,6 +2063,7 @@ function Sistema({
             </p>
           </section>
 
+          <VisitasTrabajo trabajo={trabajoSeleccionado} rol="supervisor" />
           {trabajoSeleccionado.checklist_version_id && <RevisionFotosDinamicas trabajo={trabajoSeleccionado} />}
           {!trabajoSeleccionado.checklist_version_id && <>
           <div className="supervisor-stats">
@@ -2991,6 +2994,8 @@ function Sistema({
               {totalEvidencias}
             </div>}
           </section>
+
+          <VisitasTrabajo trabajo={trabajoSeleccionado} rol="tecnico" />
 
           <section className="section">
             <div className="section-header">
