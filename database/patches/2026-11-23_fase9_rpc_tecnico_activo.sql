@@ -49,7 +49,7 @@ BEGIN
      estado='pendiente_revision', observacion=NULL
  WHERE id=v_foto.id;
 END; $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.ft_enviar_trabajo_revision(p_trabajo_id bigint)
  RETURNS uuid
@@ -94,7 +94,7 @@ BEGIN
     VALUES (p_trabajo_id,v_trabajo.checklist_version_id,v_user) RETURNING id INTO v_id;
   RETURN v_id;
 END; $function$
-
+;
 
 CREATE OR REPLACE FUNCTION public.ft_reenviar_correcciones(p_trabajo_id bigint)
  RETURNS void
@@ -116,5 +116,5 @@ BEGIN
    RAISE EXCEPTION 'No hay correcciones nuevas que reenviar'; END IF;
  UPDATE public.ft_envios_revision SET estado='enviado',enviado_en=now(),revisado_en=NULL WHERE id=v_envio.id;
 END; $function$
-
+;
 COMMIT;
