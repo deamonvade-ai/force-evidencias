@@ -1,0 +1,61 @@
+/* La identidad del login vive dentro de la tarjeta, sin sobresalir. */
+.login-page .login-card {
+  overflow: hidden;
+  padding: 30px 26px 27px;
+}
+.login-page .login-card .login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0 auto 13px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: hidden;
+  font-size: initial;
+}
+.login-page .login-card .login-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border: none;
+  box-shadow: none;
+}
+.login-page .login-card .login-brand {
+  display: block;
+  margin: 0 0 5px;
+  color: #51657e;
+  text-align: center;
+  font-size: .70rem;
+  font-weight: 800;
+  letter-spacing: .17em;
+  line-height: 1.45;
+}
+.login-page .login-card h1 {
+  margin: 5px 0 8px;
+  color: #111827;
+  font-size: clamp(1.35rem, 5vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.login-page .login-card .login-description {
+  max-width: 290px;
+  margin: 0 auto 26px;
+  font-size: .85rem;
+  line-height: 1.5;
+}
+@media (max-width: 440px) {
+  .login-page { padding: 19px; }
+  .login-page .login-card { padding: 25px 20px; }
+  .login-page .login-card .login-logo { width: 72px; height: 72px; margin-bottom: 11px; }
+}
