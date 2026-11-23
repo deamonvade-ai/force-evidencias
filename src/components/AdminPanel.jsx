@@ -4,16 +4,14 @@ import GestionUbicaciones from "./GestionUbicaciones";
 import GestionTiposProyecto from "./GestionTiposProyecto";
 import GestionEtapasEvidencias from "./GestionEtapasEvidencias";
 import GestionTrabajos from "./GestionTrabajos";
-import ReportesOperativos from "./ReportesOperativos";
-import SimuladorKpi from "./SimuladorKpi";
+import PanelIndicadoresPruebas from "./PanelIndicadoresPruebas";
 
 const configuracion = [
   { id: "ubicaciones", icono: "🗺️", titulo: "Áreas, zonas y sitios", descripcion: "Gestionar ubicaciones, sectores y sitios técnicos.", accion: "Administrar ubicaciones" },
   { id: "tipos", icono: "📁", titulo: "Tipos de proyecto", descripcion: "Crear, editar y archivar tipos de trabajo.", accion: "Gestionar proyectos" },
   { id: "etapas", icono: "📋", titulo: "Plantillas de evidencias", descripcion: "Etapas, fotos de ejemplo, borradores y versiones publicadas.", accion: "Editar plantillas" },
   { id: "trabajos", icono: "🧰", titulo: "Crear y asignar trabajos", descripcion: "Registrar nuevos trabajos, asociar sitios, técnicos y checklists publicados.", accion: "Gestionar trabajos" },
-  { id: "reportes", icono: "📊", titulo: "Reportes operativos", descripcion: "Indicadores, seguimiento y exportación CSV de trabajos y evidencias.", accion: "Ver reportes" },
-  { id: "simulador", icono: "🧪", titulo: "Simulación automática KPI", descripcion: "Demostración ficticia con fotografías ilustrativas y revisión completa; no modifica Supabase.", accion: "Ejecutar simulación" },
+  { id: "indicadores_pruebas", icono: "📊", titulo: "Indicadores y pruebas", descripcion: "Reportes reales, CPF automatizado y simulación de KPI en pestañas separadas.", accion: "Ver indicadores y pruebas" },
 ];
 const supervision = [
   { id: "asignaciones", icono: "👷", titulo: "Asignación de checklists", descripcion: "Asignar versiones publicadas a trabajos desde Supervisión.", accion: "Ir a Supervisión" },
@@ -31,8 +29,7 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
     tipos: GestionTiposProyecto,
     etapas: GestionEtapasEvidencias,
     trabajos: GestionTrabajos,
-    reportes: ReportesOperativos,
-    simulador: SimuladorKpi,
+    indicadores_pruebas: PanelIndicadoresPruebas,
   };
   const Componente = administrar[seccion];
   return <div className="app admin-page">
