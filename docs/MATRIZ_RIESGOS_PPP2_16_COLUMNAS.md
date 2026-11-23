@@ -1,0 +1,29 @@
+# Matriz de riesgos — Force Evidencias (PPP II)
+
+**Proyecto:** Desarrollo de sistema web para la gestión centralizada y control de evidencias fotográficas en el área de operaciones de Force Telecom 2026.  
+**Corte documental:** noviembre de 2026 · **Versión:** borrador para revisión del supervisor y docente.
+
+## Criterios de valoración
+
+Probabilidad e impacto se estiman de 1 (muy bajo) a 5 (muy alto). La severidad es **P × I**: 1–5 bajo, 6–10 medio, 11–15 alto, 16–25 crítico. **Los puntajes son estimaciones de gestión**, no mediciones estadísticas; deben validarse con el supervisor de Operaciones. Los estados distinguen mitigaciones verificadas, parciales y pendientes.
+
+## Matriz de 16 columnas (para maquetar horizontal en A3)
+
+| ID | Riesgo | Categoría | Causa | Consecuencia | Prob. 1–5 | Impacto 1–5 | Severidad P×I | Nivel | Prioridad | Estrategia | Acción preventiva | Plan de contingencia | Responsable | Estado | Evidencia de control |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R-01 | Filtración de ubicación GPS | Privacidad | Acceso indebido a coordenadas | Exposición de movimientos del personal | 3 | 5 | 15 | Alto | Alta | Mitigar | RLS por rol y vistas limitadas | Revocar acceso, auditar consultas y notificar | Supervisor / desarrollador | Parcial | RLS y CSV sin coordenadas |
+| R-02 | Acceso entre técnicos | Seguridad | Reglas insuficientes sobre trabajos ajenos | Lectura o edición no autorizada | 3 | 5 | 15 | Alto | Alta | Mitigar | Probar dos técnicos con asignaciones diferentes | Bloquear RPC afectadas y corregir autorización | Desarrollador | Pendiente | Prueba sin asignación: 0 filas; prueba cruzada pendiente |
+| R-03 | Exposición por funciones privilegiadas | Seguridad | RPC SECURITY DEFINER accesibles a autenticados | Saltos a RLS por funciones mal autorizadas | 3 | 5 | 15 | Alto | Alta | Mitigar | Auditar argumentos y controles internos de cada RPC | Revocar o reemplazar funciones inseguras con rollback | Desarrollador | Parcial | 14 advertencias; 3 negativas por rol aprobadas |
+| R-04 | Contraseñas débiles o filtradas | Seguridad | Mínimo de 6 y protección de fugas no disponible en plan actual | Acceso no autorizado por credenciales comprometidas | 4 | 4 | 16 | Crítico | Alta | Mitigar | Desactivar registro abierto si es sistema interno; elevar mínimo a 8 | Restablecer cuentas comprometidas y aplicar MFA si corresponde | Administrador Auth | Pendiente | Configuración observada por captura; cambios no confirmados |
+| R-05 | Pérdida del original fotográfico | Información | Solo se guarda miniatura comprimida | Sin evidencia original de alta resolución | 4 | 4 | 16 | Crítico | Alta | Mitigar | Definir política de copia segura de originales | Recuperar original del dispositivo si existe | Jefe de Operaciones | Pendiente | Aviso visible: originales permanecen en dispositivo |
+| R-06 | Fotografía sin GPS | Calidad | Permiso denegado o GPS sin señal | Ubicación no disponible para auditoría | 4 | 3 | 12 | Alto | Media | Mitigar | Mostrar estado de GPS y permitir reintento | Registrar observación y verificar en campo | Técnico / supervisor | Parcial | 2 de 3 fotos iniciales DEMO-0002 tenían GPS |
+| R-07 | Ubicación no corresponde al sitio | Operacional | No hay coordenadas de referencia para sitios | Visita GPS no demuestra presencia en lugar asignado | 4 | 4 | 16 | Crítico | Alta | Mitigar | Crear catálogo validado con coordenadas y consentimiento | Revisión manual de visita sin afirmar geocerca | Supervisor | Pendiente | DEMO-PPP-001: GPS registrado, geocerca no implementada |
+| R-08 | Falla de carga Storage | Disponibilidad | Red móvil deficiente o errores de subida | Evidencia incompleta o duplicada | 3 | 4 | 12 | Alto | Alta | Mitigar | Reintentos controlados y limpieza de archivos huérfanos | Repetir carga y revisar Storage/BD | Desarrollador | Parcial | Prueba de carga 3/3 correcta; rollback de upload pendiente |
+| R-09 | Inconsistencia del cierre | Integridad | Cierre no reflejado en tabla trabajos | Indicadores incorrectos y trabajo sin bloquear | 2 | 5 | 10 | Medio | Media | Mitigar | Disparador transaccional y prueba de consistencia | Reconciliar cierres con trabajos | Desarrollador | Controlado | 2 de 2 cierres consistentes |
+| R-10 | Cambio de checklist durante ejecución | Integridad | Versiones no vinculadas o editadas | Evidencia no corresponde a requisitos aprobados | 3 | 4 | 12 | Alto | Alta | Mitigar | Versiones publicadas inmutables y validación FK/RLS | Bloquear trabajo y reasignar versión con autorización | Supervisor / desarrollador | Parcial | RLS compara versión de trabajo; prueba de concurrencia pendiente |
+| R-11 | Pérdida de servicio o proyecto en pausa | Continuidad | Dependencia de Supabase y Cloudflare | Interrupción de login y consulta de evidencias | 3 | 4 | 12 | Alto | Alta | Mitigar | Documentar despliegue, copias de seguridad y alertas | Restaurar servicio según procedimiento y respaldos disponibles | Administrador | Pendiente | Implementación Cloudflare Pages; política de backup por definir |
+| R-12 | Documentación académica incompleta | Proyecto | Faltan evidencia, anexos, cronograma y matriz | Observación docente o entrega incompleta | 4 | 4 | 16 | Crítico | Alta | Mitigar | Completar índice, cronograma Scrum, riesgos, RF/RNF y capturas | Regularizar entregables y registrar observaciones docentes | Responsable PPP II | En curso | Documentos técnicos y pruebas guardados en GitHub |
+
+## Seguimiento
+
+La mitigación se acepta solo con evidencia técnica o firma del responsable. No considerar resuelto un riesgo por tener únicamente código implementado. Para la impresión en A3, pasar esta matriz a tabla horizontal y ajustar columnas sin recortar causas ni respuestas. Antes de aprobarla, asignar fechas objetivo y validar impacto/probabilidad con Operaciones.
