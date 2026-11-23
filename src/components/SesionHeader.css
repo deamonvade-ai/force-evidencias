@@ -1,0 +1,58 @@
+/* Barra de sesión: aislada del diseño de las tarjetas y formularios. */
+.ft-sesion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 10px;
+  margin-left: auto;
+  min-width: max-content;
+}
+.ft-sesion__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: .75rem;
+  line-height: 1;
+  font-weight: 800;
+}
+.ft-sesion__salir {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #526078;
+  border-radius: 11px;
+  background: #233247;
+  color: #ffffff;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+}
+.ft-sesion__salir:hover { background: #354861; }
+.ft-sesion__salir:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+.ft-sesion__salir svg { flex-shrink: 0; display: block; }
+@media (max-width: 420px) {
+  .ft-sesion { gap: 6px; }
+  .ft-sesion__avatar { flex-basis: 32px; width: 32px; height: 32px; font-size: .7rem; }
+  .ft-sesion__salir { min-height: 36px; padding: 8px 10px; gap: 5px; font-size: .74rem; }
+}
+@media (max-width: 355px) {
+  .ft-sesion__avatar { display: none; }
+}
