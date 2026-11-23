@@ -1,0 +1,16 @@
+.vst { padding:16px; border-radius:16px; background:#fff; margin:16px 0; color:#16223a; }
+.vst h3{margin:0 0 8px;font-size:1rem;}
+.vst p{font-size:.82rem;color:#475569;line-height:1.5;}
+.vst-note{background:#f1f5f9;padding:9px;border-radius:8px;}
+.vst-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;}
+.vst button{border:0;border-radius:9px;background:#1d40af;color:white;padding:10px 13px;font-weight:700;cursor:pointer;}
+.vst button:disabled{opacity:.45;cursor:not-allowed;}
+.vst-error{background:#fff0f0;color:#9f1d1d!important;padding:10px;border-radius:8px;}
+.vst-ok{background:#ebfff3;color:#146b3b!important;padding:10px;border-radius:8px;}
+.vst-history{display:grid;gap:10px;margin-top:14px;}
+.vst-history-title{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.vst-history-title button{background:#eaf1ff;color:#1d40af;}
+.vst-item{border:1px solid #d7e2f1;border-radius:10px;padding:12px;display:grid;gap:6px;font-size:.8rem;}
+.vst-gps{display:grid;gap:3px;overflow-wrap:anywhere;color:#475569;}
+.vst-gps a{color:#1d4ed8;text-decoration:underline;font-weight:700;}
+@media(max-width:460px){.vst-actions button{flex:1;min-width:120px;}}
