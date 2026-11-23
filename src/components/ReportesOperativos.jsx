@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { calcularKpisPrimerCiclo } from "../lib/validacionesOperativas";
+import ResumenCpf from "./ResumenCpf";
 import "./ReportesOperativos.css";
 
 // Las consultas respetan RLS. Este módulo solo se monta en el panel supervisor.
@@ -161,24 +163,14 @@ export default function ReportesOperativos({ onVolver }) {
   // capturados desde la fase 5. Los trabajos anteriores NO se reconstruyen.
   const indicadores = useMemo(() => {
     const ciclos = visibles.map(f => f.cicloKpi).filter(Boolean);
-    const conObligatorios = ciclos.filter(c => Number(c.requisitos_obligatorios) > 0);
-    const suma = (arr, campo) => arr.reduce((n, c) => n + Number(c[campo] || 0), 0);
-    const req = suma(conObligatorios, "requisitos_obligatorios");
-    const cubiertos = suma(conObligatorios, "requisitos_cubiertos");
-    const revisados = ciclos.filter(c => c.primera_revision_en && Number(c.fotos_revisadas_primera_revision) > 0);
-    const fotosRevisadas = suma(revisados, "fotos_revisadas_primera_revision");
-    const fotosAprobadas = suma(revisados, "fotos_aprobadas_primera_revision");
-    const tiempos = revisados.map(c =>
-      (new Date(c.primera_revision_en).getTime() - new Date(c.primer_envio_en).getTime()) / 3600000
-    ).filter(n => Number.isFinite(n) && n >= 0);
-    const sinReproceso = revisados.filter(c => Number(c.fotos_observadas_primera_revision) === 0).length;
+    const kpi=calcularKpisPrimerCiclo(ciclos);
     const fmt = (n, precision = 1) => n === null ? "N/D" : n.toFixed(precision).replace(".", ",");
+
     return [
-      { codigo: "PCE", nombre: "Completitud al primer envío", valor: req > 0 ? fmt(cubiertos / req * 100) + " %" : "N/D", meta: "≥ 95 %", muestra: conObligatorios.length + " trabajos medidos", ayuda: "Requisitos obligatorios cubiertos al primer envío" },
-      { codigo: "TPR", nombre: "Tiempo de primera revisión", valor: tiempos.length ? fmt(tiempos.reduce((a,b)=>a+b,0) / tiempos.length, 2) + " h" : "N/D", meta: "≤ 4 h", muestra: tiempos.length + " primeras revisiones", ayuda: "Del primer envío a la primera revisión completa" },
-      { codigo: "PEV", nombre: "Evidencias validadas a la primera", valor: fotosRevisadas > 0 ? fmt(fotosAprobadas / fotosRevisadas * 100) + " %" : "N/D", meta: "≥ 90 %", muestra: fotosRevisadas + " fotografías revisadas", ayuda: "Aprobadas inicialmente / revisadas inicialmente" },
-      { codigo: "CPF", nombre: "Casos funcionales aprobados", valor: "N/D", meta: "≥ 95 %", muestra: "Sin registro estructurado de pruebas", ayuda: "Se mide con acta de casos aprobados / casos ejecutados; no se infiere del historial de trabajos" },
-      { codigo: "PTSR", nombre: "Trabajos sin reproceso inicial", valor: revisados.length ? fmt(sinReproceso / revisados.length * 100) + " %" : "N/D", meta: "≥ 85 %", muestra: revisados.length + " trabajos revisados", ayuda: "Sin fotografías observadas en la primera revisión" },
+      { codigo: "PCE", nombre: "Completitud al primer envío", valor: kpi.pce !== null ? fmt(kpi.pce) + " %" : "N/D", meta: "≥ 95 %", muestra: kpi.muestraPce + " trabajos medidos", ayuda: "Requisitos obligatorios cubiertos al primer envío" },
+      { codigo: "TPR", nombre: "Tiempo de primera revisión", valor: kpi.tpr !== null ? fmt(kpi.tpr, 2) + " h" : "N/D", meta: "≤ 4 h", muestra: kpi.muestraTpr + " primeras revisiones", ayuda: "Del primer envío a la primera revisión completa" },
+      { codigo: "PEV", nombre: "Evidencias validadas a la primera", valor: kpi.pev !== null ? fmt(kpi.pev) + " %" : "N/D", meta: "≥ 90 %", muestra: kpi.muestraPev + " fotografías revisadas", ayuda: "Aprobadas inicialmente / revisadas inicialmente" },
+      { codigo: "PTSR", nombre: "Trabajos sin reproceso inicial", valor: kpi.ptsr !== null ? fmt(kpi.ptsr) + " %" : "N/D", meta: "≥ 85 %", muestra: kpi.muestraPtsr + " trabajos revisados", ayuda: "Sin fotografías observadas en la primera revisión" },
     ];
   }, [visibles]);
 
@@ -247,7 +239,8 @@ export default function ReportesOperativos({ onVolver }) {
           <small>{k.ayuda}</small>
         </article>)}
       </div>
-      <p>Las líneas base del Word (65 %, 24 h y 70 %) son estimaciones por validar, no resultados reales. El CPF debe sustentarse con actas de pruebas, no con los datos operativos de Supabase.</p>
+      <ResumenCpf />
+      <p>Las líneas base del Word (65 %, 24 h y 70 %) son estimaciones por validar, no resultados reales. El CPF representa exclusivamente la batería automatizada indicada, no todos los flujos de Supabase ni una comparación pretest/postest.</p>
     </section>
     <div className="ro-acciones">
       <p>Se muestran <strong>{visibles.length}</strong> trabajos. La aprobación corresponde solo a fotografías dinámicas.</p>
