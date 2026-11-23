@@ -3,19 +3,11 @@ import { supabase } from "../lib/supabaseClient";
 import FotoReferencia from "./FotoReferencia";
 import UbicacionFoto from "./UbicacionFoto";
 import { dimensionesValidas, brilloValido, evaluarChecklist, puedeCorregirFoto } from "../lib/validacionesOperativas";
+import { limpiarCargaFallida } from "../lib/recuperacionStorage";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
 const MAX_BYTES = 1024 * 1024;
-
-// Solo se solicita limpiar la miniatura recién subida tras un error.
-// La política Storage RLS debe impedir borrar una foto actual o histórica.
-async function limpiarCargaFallida(ruta) {
-  const { data, error } = await supabase.storage.from(BUCKET).remove([ruta]);
-  // Un DELETE sin error no necesariamente elimina un archivo si RLS
-  // lo protegió (p. ej. si el INSERT DB sí alcanzó a guardarse).
-  return !error && Array.isArray(data) && data.length > 0;
-}
 
 function cargarImagen(file) {
   return new Promise((resolve, reject) => {
@@ -163,7 +155,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
       let avisoLimpieza = "";
       if (subidoAStorage) {
         try {
-          const eliminada = await limpiarCargaFallida(ruta);
+          const eliminada = await limpiarCargaFallida(supabase.storage.from(BUCKET), ruta);
           avisoLimpieza = eliminada
             ? " Se retiró la miniatura temporal después del fallo."
             : " La miniatura no pudo retirarse; solicita revisión al supervisor.";
@@ -202,7 +194,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
       let avisoLimpieza = "";
       if (subidoAStorage) {
         try {
-          const eliminada = await limpiarCargaFallida(ruta);
+          const eliminada = await limpiarCargaFallida(supabase.storage.from(BUCKET), ruta);
           avisoLimpieza = eliminada
             ? " Se retiró la miniatura temporal después del fallo."
             : " La miniatura no pudo retirarse; solicita revisión al supervisor.";
