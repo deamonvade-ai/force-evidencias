@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import AdminPanel from "./components/AdminPanel";
-import AsignarChecklist from "./components/AsignarChecklist";
 import GestionFotosDinamicas from "./components/GestionFotosDinamicas";
 import RevisionFotosDinamicas from "./components/RevisionFotosDinamicas";
 import VisitasTrabajo from "./components/VisitasTrabajo";
@@ -2287,7 +2286,6 @@ function Sistema({
             </div>
           )}
 
-          <AsignarChecklist trabajos={trabajos} onAsignado={cargarTrabajos} />
 
           <section className="admin-entry" aria-label="Administración">
             <div className="admin-entry-copy">
