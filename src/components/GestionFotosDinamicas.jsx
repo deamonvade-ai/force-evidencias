@@ -11,8 +11,10 @@ const MAX_BYTES = 1024 * 1024;
 // Solo se solicita limpiar la miniatura recién subida tras un error.
 // La política Storage RLS debe impedir borrar una foto actual o histórica.
 async function limpiarCargaFallida(ruta) {
-  const { error } = await supabase.storage.from(BUCKET).remove([ruta]);
-  return !error;
+  const { data, error } = await supabase.storage.from(BUCKET).remove([ruta]);
+  // Un DELETE sin error no necesariamente elimina un archivo si RLS
+  // lo protegió (p. ej. si el INSERT DB sí alcanzó a guardarse).
+  return !error && Array.isArray(data) && data.length > 0;
 }
 
 function cargarImagen(file) {
