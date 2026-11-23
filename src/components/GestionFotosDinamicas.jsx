@@ -19,8 +19,13 @@ function cargarImagen(file) {
 async function crearMiniatura(file) {
   if (!file.type.startsWith("image/")) throw new Error("Selecciona una fotografía válida.");
   const imagen = await cargarImagen(file);
-  if (imagen.naturalWidth < 800 || imagen.naturalHeight < 600) {
-    throw new Error("La fotografía debe tener al menos 800 × 600 píxeles.");
+  const ladoMenor = Math.min(imagen.naturalWidth, imagen.naturalHeight);
+  const ladoMayor = Math.max(imagen.naturalWidth, imagen.naturalHeight);
+  if (ladoMayor < 800 || ladoMenor < 600) {
+    throw new Error(
+      `La imagen mide ${imagen.naturalWidth} × ${imagen.naturalHeight} píxeles. ` +
+      "Se requiere al menos 800 × 600 (o 600 × 800 en vertical)."
+    );
   }
   const escala = Math.min(1, 1280 / Math.max(imagen.naturalWidth, imagen.naturalHeight));
   const canvas = document.createElement("canvas");
