@@ -8,6 +8,13 @@ import "./GestionFotosDinamicas.css";
 const BUCKET = "evidencias-dinamicas";
 const MAX_BYTES = 1024 * 1024;
 
+// Solo se solicita limpiar la miniatura recién subida tras un error.
+// La política Storage RLS debe impedir borrar una foto actual o histórica.
+async function limpiarCargaFallida(ruta) {
+  const { error } = await supabase.storage.from(BUCKET).remove([ruta]);
+  return !error;
+}
+
 function cargarImagen(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -125,6 +132,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
     if (!file || subiendo || envio) return;
     setError(""); setAviso(""); setSubiendo(req.id);
     let ruta = "";
+    let subidoAStorage = false;
     try {
       const max = Number(req.max_fotos);
       const existentes = fotos.filter(f => f.requisito_id === req.id);
@@ -139,6 +147,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
       const { error: storageError } = await supabase.storage.from(BUCKET)
         .upload(ruta, mini.blob, { contentType: "image/jpeg", cacheControl: "3600", upsert: false });
       if (storageError) throw storageError;
+      subidoAStorage = true;
       const registro = { trabajo_id: trabajo.id, checklist_version_id: version.id,
         requisito_id: req.id, numero_foto: slot, miniatura_url: ruta,
         foto_original_nombre: file.name, creado_por: usuario.user.id,
@@ -149,31 +158,58 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
       setAviso(gps.aviso ? `Foto ${slot} cargada; ${gps.aviso}` : `Foto ${slot} cargada. Pendiente de envío formal.`);
       await recargar();
     } catch (e) {
-      setError(`No se pudo enviar: ${e.message}${ruta ? " Si la carga llegó a Storage, podría haber una miniatura sin registro; solicita revisión al supervisor." : ""}`);
+      let avisoLimpieza = "";
+      if (subidoAStorage) {
+        try {
+          const eliminada = await limpiarCargaFallida(ruta);
+          avisoLimpieza = eliminada
+            ? " Se retiró la miniatura temporal después del fallo."
+            : " La miniatura no pudo retirarse; solicita revisión al supervisor.";
+        } catch {
+          avisoLimpieza = " No pudo verificarse la limpieza; solicita revisión al supervisor.";
+        }
+      }
+      setError(`No se pudo enviar: ${e.message}.${avisoLimpieza}`);
     } finally { setSubiendo(""); }
   }
 
   async function corregir(foto, file) {
     if (!file || !puedeCorregirFoto(envio?.estado, foto.estado) || corrigiendo) return;
     setError(""); setAviso(""); setCorrigiendo(foto.id);
+    let ruta = "";
+    let subidoAStorage = false;
     try {
       const { data: identidad, error: authError } = await supabase.auth.getUser();
       if (authError || !identidad?.user) throw new Error("Sesión caducada.");
       const mini = await crearMiniatura(file);
       const gps = await obtenerGPS();
-      const ruta = `${identidad.user.id}/${trabajo.id}/${foto.requisito_id}/${crypto.randomUUID()}.jpg`;
+      ruta = `${identidad.user.id}/${trabajo.id}/${foto.requisito_id}/${crypto.randomUUID()}.jpg`;
       const { error: eStorage } = await supabase.storage.from(BUCKET).upload(ruta, mini.blob,
         { contentType: "image/jpeg", upsert: false });
       if (eStorage) throw eStorage;
+      subidoAStorage = true;
       const datos = { ...gps, foto_original_nombre: file.name, ancho_imagen: mini.ancho,
         alto_imagen: mini.alto, brillo: mini.brillo };
       delete datos.aviso;
       const { error: e } = await supabase.rpc("ft_corregir_foto_observada",
         { p_foto_id: foto.id, p_ruta: ruta, p_datos: datos });
-      if (e) throw new Error(`${e.message}. Si la imagen llegó a Storage, puede requerir limpieza.`);
+      if (e) throw new Error(e.message);
       setAviso(`Foto ${foto.numero_foto} corregida. Pulsa Reenviar correcciones cuando termines.`);
       await recargar();
-    } catch (e) { setError(`No se corrigió: ${e.message}`); }
+    } catch (e) {
+      let avisoLimpieza = "";
+      if (subidoAStorage) {
+        try {
+          const eliminada = await limpiarCargaFallida(ruta);
+          avisoLimpieza = eliminada
+            ? " Se retiró la miniatura temporal después del fallo."
+            : " La miniatura no pudo retirarse; solicita revisión al supervisor.";
+        } catch {
+          avisoLimpieza = " No pudo verificarse la limpieza; solicita revisión al supervisor.";
+        }
+      }
+      setError(`No se corrigió: ${e.message}.${avisoLimpieza}`);
+    }
     finally { setCorrigiendo(""); }
   }
   async function reenviar() {
