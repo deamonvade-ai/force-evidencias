@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import FotoReferencia from "./FotoReferencia";
 import UbicacionFoto from "./UbicacionFoto";
+import { dimensionesValidas, brilloValido, evaluarChecklist, puedeCorregirFoto } from "../lib/validacionesOperativas";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
@@ -20,9 +21,7 @@ function cargarImagen(file) {
 async function crearMiniatura(file) {
   if (!file.type.startsWith("image/")) throw new Error("Selecciona una fotografía válida.");
   const imagen = await cargarImagen(file);
-  const ladoMenor = Math.min(imagen.naturalWidth, imagen.naturalHeight);
-  const ladoMayor = Math.max(imagen.naturalWidth, imagen.naturalHeight);
-  if (ladoMayor < 800 || ladoMenor < 600) {
+  if (!dimensionesValidas(imagen.naturalWidth, imagen.naturalHeight)) {
     throw new Error(
       `La imagen mide ${imagen.naturalWidth} × ${imagen.naturalHeight} píxeles. ` +
       "Se requiere al menos 800 × 600 (o 600 × 800 en vertical)."
@@ -41,7 +40,7 @@ async function crearMiniatura(file) {
     brillo += .299 * pixeles[i] + .587 * pixeles[i+1] + .114 * pixeles[i+2];
   }
   brillo = Math.round(brillo / (pixeles.length / 4));
-  if (brillo < 35 || brillo > 230) throw new Error("La imagen está demasiado oscura o iluminada. Intenta otra fotografía.");
+  if (!brilloValido(brillo)) throw new Error("La imagen está demasiado oscura o iluminada. Intenta otra fotografía.");
   const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", .70));
   if (!blob || blob.size > MAX_BYTES) throw new Error("La miniatura supera 1 MB; usa una imagen de menor tamaño.");
   return { blob, ancho: imagen.naturalWidth, alto: imagen.naturalHeight, brillo };
@@ -155,7 +154,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
   }
 
   async function corregir(foto, file) {
-    if (!file || envio?.estado !== "correccion" || corrigiendo) return;
+    if (!file || !puedeCorregirFoto(envio?.estado, foto.estado) || corrigiendo) return;
     setError(""); setAviso(""); setCorrigiendo(foto.id);
     try {
       const { data: identidad, error: authError } = await supabase.auth.getUser();
@@ -185,8 +184,7 @@ export default function GestionFotosDinamicas({ trabajo, version, onResumenCambi
     else { setAviso("Correcciones reenviadas."); await recargar(); }
     setEnviando(false);
   }
-  const requisitos = (version.contenido?.etapas || []).flatMap(e => e.requisitos || []);
-  const listo = requisitos.every(req => !req.obligatorio || fotos.filter(f => f.requisito_id === req.id).length >= Math.max(1, Number(req.min_fotos || 0)));
+  const listo = evaluarChecklist(version.contenido, fotos).completo;
   async function enviarRevision() {
     if (!listo || envio || subiendo || enviando) return;
     if (!window.confirm("¿Enviar todas las fotografías del trabajo a revisión? Después no podrás agregar más fotos en este piloto.")) return;
