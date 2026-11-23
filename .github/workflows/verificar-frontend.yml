@@ -29,3 +29,10 @@ jobs:
         run: npm run lint
       - name: Compilar
         run: npm run build
+      - name: Publicar evidencia de pruebas CPF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpf-resultados-${{ github.run_id }}-${{ github.run_attempt }}
+          path: public/qa/cpf-latest.json
+          if-no-files-found: warn
