@@ -4,3 +4,7 @@
 .ft25c-review-img{max-width:100%;max-height:320px;object-fit:contain;border-radius:8px;margin-top:10px}
 .ft25c-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ft25c-actions button{border:1px solid #d5dbea;border-radius:7px;padding:10px;background:#fff;cursor:pointer}
+
+.ft25c-gps{display:grid;gap:4px;margin-top:5px;padding:8px;background:#f1f5f9;border-radius:8px;color:#334155;font-size:.8rem}
+.ft25c-gps small{font-size:inherit;overflow-wrap:anywhere}
+.ft25c-gps a{color:#1d4ed8;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
