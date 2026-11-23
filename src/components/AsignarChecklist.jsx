@@ -35,7 +35,7 @@ export default function AsignarChecklist({ trabajos, onAsignado }) {
   };
   return <section className="project-summary-card" aria-label="Asignación de checklist publicado">
     <h3>Asignar checklist publicado</h3>
-    <p>Solo para trabajos nuevos sin evidencias. Los trabajos existentes no se modifican automáticamente.</p>
+    <p>Asigna una versión publicada a un trabajo existente que todavía no tenga checklist asignado ni evidencias registradas. La asignación queda bloqueada después de confirmarse.</p>
     <label style={{display:"block", marginBottom:12}}>Trabajo
       <select style={{display:"block",width:"100%",padding:10}} value={trabajoId}
         onChange={e => {setTrabajoId(e.target.value);setVersionId("");setMensaje("");}}>
