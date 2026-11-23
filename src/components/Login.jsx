@@ -55,12 +55,10 @@ function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-logo">
-          ⚡
+          <img src="/logo-force-telecom.webp" alt="Logotipo de Force Telecom" width="132" height="163" />
         </div>
 
-        <p className="login-brand">
-          FORCE TELECOM
-        </p>
+        <p className="login-brand">FORCE TELECOM</p>
 
         <h1>Force Evidencias</h1>
 
