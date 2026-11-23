@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import AsignarChecklist from "./AsignarChecklist";
 import "./GestionTrabajos.css";
 
 const inicial = { codigo: "", tipo: "", area: "", zona: "", sitio: "", tecnico: "", version: "", equipo: "", ubicacion: "" };
@@ -72,7 +73,7 @@ export default function GestionTrabajos({ onVolver }) {
   return <section className="gt" aria-label="Gestión de trabajos">
     <button className="gt-link" type="button" onClick={onVolver}>← Volver a Administración</button>
     <h2>Crear y asignar trabajos</h2>
-    <p>Registra trabajos y selecciona el técnico responsable y el checklist publicado. Los trabajos ya creados no se modifican desde este formulario.</p>
+    <p>Crea trabajos con su técnico y checklist. También puedes asignar una versión publicada a trabajos existentes que aún no tengan evidencias.</p>
     {error && <p className="gt-error" role="alert">⚠ {error}</p>}
     {aviso && <p className="gt-ok" role="status">✓ {aviso}</p>}
     {cargando ? <p>Cargando catálogos…</p> : <>
@@ -90,12 +91,15 @@ export default function GestionTrabajos({ onVolver }) {
         <label>Técnico responsable *<select required value={form.tecnico} onChange={(e) => campo("tecnico", e.target.value)}><option value="">Seleccionar técnico</option>{tecnicos.filter((t) => t.activo && t.usuario_id).map((t) => <option key={t.id} value={t.id}>{t.nombre_completo || `Técnico ${t.id}`}</option>)}</select></label>
         <div className="gt-dual"><label>Área <select value={form.area} onChange={(e) => setForm((p) => ({ ...p, area:e.target.value,zona:"",sitio:"",ubicacion:"" }))}><option value="">Sin área</option>{areas.filter((a) => a.activo).map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}</select></label>
         <label>Zona <select value={form.zona} disabled={!form.area} onChange={(e) => setForm((p) => ({ ...p, zona:e.target.value,sitio:"",ubicacion:"" }))}><option value="">Seleccionar zona</option>{zonasDisponibles.map((z) => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></label></div>
-        <label>Sitio técnico <select value={form.sitio} disabled={!form.zona} onChange={(e) => { const sitio = sitios.find((s) => s.id === e.target.value); setForm((p) => ({ ...p, sitio:e.target.value,ubicacion:sitio?.direccion_referencia ?? p.ubicacion })); }}><option value="">Sin sitio asociado</option>{sitiosDisponibles.map((s) => <option key={s.id} value={s.id}>{s.codigo_sitio} — {s.nombre}</option>)}</select></label>
+        <label>Sitio técnico <select value={form.sitio} disabled={!form.zona} onChange={(e) => { const sitio = sitios.find((s) => String(s.id) === e.target.value); setForm((p) => ({ ...p, sitio:e.target.value,ubicacion:sitio?.direccion_referencia ?? p.ubicacion })); }}><option value="">Sin sitio asociado</option>{sitiosDisponibles.map((s) => <option key={s.id} value={s.id}>{s.codigo_sitio} — {s.nombre}</option>)}</select></label>
         <label>Equipo o referencia <input maxLength={200} value={form.equipo} onChange={(e) => campo("equipo", e.target.value)} placeholder="Ejemplo: Huawei MA5800-X15" /></label>
         <label>Dirección o referencia <textarea rows={2} maxLength={500} value={form.ubicacion} onChange={(e) => campo("ubicacion", e.target.value)} /></label>
         <button className="gt-primary" disabled={!puedeCrear} type="submit">{guardando ? "Creando…" : "Crear trabajo"}</button>
         <small>* Obligatorio. El código debe ser único. La ubicación es opcional para permitir pruebas.</small>
       </form>
+      <div className="gt-asignacion">
+        <AsignarChecklist trabajos={trabajos} onAsignado={cargar} />
+      </div>
       <div className="gt-listado"><div className="gt-title"><h3>Trabajos registrados</h3><button type="button" onClick={() => void cargar()}>Actualizar</button></div>
         <input aria-label="Buscar trabajos" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar código, técnico o proyecto" />
         {trabajosVisibles.length ? trabajosVisibles.map((t) => <article className="gt-item" key={t.id}><strong>{t.codigo}</strong><span>{t.tipos_proyecto?.nombre ?? "Sin proyecto"} · {t.tecnicos?.nombre_completo ?? "Sin técnico"}</span><small>{t.estado} · {t.checklist_version_id ? "Checklist asignado" : "Checklist clásico/sin asignar"}</small></article>) : <p>No hay trabajos que coincidan.</p>}
