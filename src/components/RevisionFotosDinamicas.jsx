@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import UbicacionFoto from "./UbicacionFoto";
+import { puedeRevisarFoto, puedeHabilitarCorreccion, puedeFinalizarFotos } from "../lib/validacionesOperativas";
 import "./GestionFotosDinamicas.css";
 
 const BUCKET = "evidencias-dinamicas";
@@ -84,7 +85,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
     if (e) setError(e.message); else { setAviso("Corrección habilitada para el técnico."); await cargar(); }
     setOcupado("");
   }
-  const todasAprobadas = fotos.length > 0 && fotos.every(f => f.estado === "aprobada");
+  const todasAprobadas = puedeFinalizarFotos(envio?.estado, fotos);
   async function finalizar() {
     if (!window.confirm("¿Finalizar definitivamente este trabajo? El cierre bloqueará cambios posteriores en las fotografías y los envíos.")) return;
     setError(""); setAviso(""); setOcupado("cierre");
@@ -101,7 +102,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
     {!cargando && !envio && <p>El técnico aún no ha enviado este trabajo a revisión. Fotos cargadas: {fotos.length}.</p>}
     {envio && <p><strong>Enviado:</strong> {new Date(envio.enviado_en).toLocaleString("es-PE")} · {envio.estado}</p>}
     {cierre ? <div className="ft25c-requisito"><strong>✓ Trabajo finalizado</strong><p>Fecha: {new Date(cierre.cerrado_en).toLocaleString("es-PE")}</p><p>Fotos aprobadas al cierre: {cierre.total_fotos_aprobadas}. Requisitos obligatorios: {cierre.total_requisitos_obligatorios}.</p><small>El cierre es definitivo y el registro de evidencias está bloqueado.</small></div> : envio?.estado === "revisado" && todasAprobadas ? <div className="ft25c-requisito"><strong>Listo para finalizar</strong><p>Las fotografías cargadas están aprobadas. Supabase verificará además los mínimos exigidos en la versión publicada.</p><button type="button" className="ft25c-enviar" disabled={!!ocupado} onClick={finalizar}>Finalizar trabajo</button></div> : null}
-    {!cierre && envio?.estado === "revisado" && fotos.some(f=>f.estado === "observada") && <button type="button"
+    {!cierre && puedeHabilitarCorreccion(envio?.estado, fotos) && <button type="button"
       className="ft25c-enviar" disabled={!!ocupado} onClick={habilitarCorreccion}>Habilitar correcciones</button>}
     {envio?.estado === "correccion" && <p>El técnico puede corregir las fotos observadas y reenviarlas.</p>}
     {historial.length > 0 && <details className="ft25c-requisito"><summary>Historial de correcciones ({historial.length})</summary>
@@ -118,7 +119,7 @@ export default function RevisionFotosDinamicas({ trabajo }) {
       <p>Capturada: {new Date(f.fecha_captura).toLocaleString("es-PE")}</p>
       <UbicacionFoto foto={f} />
       {f.observacion && <p>Observación: {f.observacion}</p>}
-      {envio?.estado === "enviado" && f.estado === "pendiente_revision" && <div className="ft25c-actions">
+      {puedeRevisarFoto(envio?.estado, f.estado) && <div className="ft25c-actions">
         <button type="button" disabled={!!ocupado} onClick={() => revisar(f, "aprobada")}>✓ Aprobar</button>
         <button type="button" disabled={!!ocupado} onClick={() => revisar(f, "observada")}>⚠ Observar</button>
       </div>}
