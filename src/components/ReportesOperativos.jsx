@@ -4,14 +4,14 @@ import "./ReportesOperativos.css";
 
 // Las consultas respetan RLS. Este módulo solo se monta en el panel supervisor.
 // Se pagina para evitar que el límite por defecto de la API trunque los indicadores.
-async function leerTabla(nombre, columnas) {
+async function leerTabla(nombre, columnas, columnaOrden = "id") {
   const registros = [];
   const tamano = 500;
   for (let pagina = 0; pagina < 100; pagina += 1) {
     const { data, error } = await supabase
       .from(nombre)
       .select(columnas)
-      .order("id", { ascending: true })
+      .order(columnaOrden, { ascending: true })
       .range(pagina * tamano, (pagina + 1) * tamano - 1);
     if (error) throw new Error("Error en " + nombre + ": " + error.message);
     registros.push(...(data || []));
@@ -51,7 +51,7 @@ export default function ReportesOperativos({ onVolver }) {
         leerTabla("tecnicos", "id,nombre_completo"),
         leerTabla("tipos_proyecto", "id,nombre"),
         leerTabla("ft_visitas_trabajo", "id,trabajo_id,checkin_en,checkout_en"),
-        leerTabla("ft_kpi_primer_ciclo", "trabajo_id,primer_envio_en,requisitos_obligatorios,requisitos_cubiertos,primera_revision_en,fotos_revisadas_primera_revision,fotos_aprobadas_primera_revision,fotos_observadas_primera_revision"),
+        leerTabla("ft_kpi_primer_ciclo", "trabajo_id,primer_envio_en,requisitos_obligatorios,requisitos_cubiertos,primera_revision_en,fotos_revisadas_primera_revision,fotos_aprobadas_primera_revision,fotos_observadas_primera_revision", "trabajo_id"),
       ]);
       setDatos({
         trabajos: resultados[0],
