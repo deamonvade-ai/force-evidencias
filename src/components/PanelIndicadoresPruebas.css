@@ -1,0 +1,12 @@
+.ip{display:grid;gap:16px;padding-bottom:32px}
+.ip-heading h2{margin:0 0 6px;font-size:1.3rem;color:#14253f}
+.ip-heading p{font-size:.83rem;color:#64748b;line-height:1.5;margin:0}
+.ip-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ip-tabs button{display:grid;text-align:left;gap:6px;border:1px solid #cbd5e1;background:#f1f5f9;border-radius:13px;padding:12px;color:#334155;cursor:pointer}
+.ip-tabs button.activo{background:#1e40af;border-color:#1e40af;color:white}
+.ip-tabs button strong{font-size:.88rem}
+.ip-tabs button small{font-size:.73rem;line-height:1.35;opacity:.85}
+.ip-nota{background:#eaf1ff;border:1px solid #c7d7f1;padding:11px 13px;border-radius:11px;font-size:.8rem;line-height:1.45;color:#21457d}
+.ip-nota p{margin:3px 0 0}
+.ip [role="tabpanel"]{min-width:0}
+@media(max-width:520px){.ip-tabs{grid-template-columns:1fr}}
