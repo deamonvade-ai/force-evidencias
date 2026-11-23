@@ -43,7 +43,7 @@ function Foto({ ruta, alt, estado, numero }) {
   </figure>;
 }
 
-export default function SimuladorKpi({ onVolver }) {
+export default function SimuladorKpi({ onVolver, ocultarVolver = false }) {
   const [paso, setPaso] = useState(-1);
   const [ejecutando, setEjecutando] = useState(false);
   const [velocidad, setVelocidad] = useState(900);
@@ -76,7 +76,7 @@ export default function SimuladorKpi({ onVolver }) {
   }
 
   return <section className="skpi" aria-label="Simulador local de KPI">
-    <button type="button" className="catalogo-volver" onClick={onVolver}>← Volver a Administración</button>
+    {!ocultarVolver && <button type="button" className="catalogo-volver" onClick={onVolver}>← Volver a Administración</button>}
     <div className="skpi-banner" role="note">
       <strong>SIMULACIÓN — DATOS FICTICIOS</strong>
       <p>Esta demostración automatizada NO crea trabajos ni carga archivos en Supabase. Las imágenes son ilustraciones creadas para el piloto. Los KPI resultantes son ejemplos matemáticos, NO indicadores reales de Force Telecom ni prueba de mejora pretest/postest.</p>
