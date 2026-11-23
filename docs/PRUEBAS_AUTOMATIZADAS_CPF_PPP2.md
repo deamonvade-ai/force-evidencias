@@ -23,7 +23,7 @@ El archivo registra: ID, grupo, nombre, estado aprobado/fallido, duración en mi
 
 GitHub Actions publica el resultado como artefacto `cpf-resultados-...` aunque la compilación falle; la rama de Cloudflare despliega `qa/cpf-latest.json` con la compilación que se haya publicado exitosamente.
 
-## Cobertura: 26 pruebas automáticas
+## Cobertura: 30 pruebas automáticas
 
 | Módulo | Casos | Qué se verifica |
 |---|---|---|
@@ -34,12 +34,13 @@ GitHub Actions publica el resultado como artefacto `cpf-resultados-...` aunque l
 | Cierre | CPF-020 a CPF-022 | Aprobaciones y bloqueo de cierres incompletos |
 | KPI | CPF-023 a CPF-024 | Fórmulas del primer ciclo y tratamiento de datos ausentes |
 | CPF | CPF-025 a CPF-026 | Conteo de aprobaciones/fallos y denominador no nulo |
+| Storage | CPF-027 a CPF-030 | Recuperación de cargas fallidas: ruta permitida, ruta inválida, eliminación rechazada y resultado vacío (mocks) |
 
-**La cifra de CPF únicamente representa la proporción aprobada dentro de los 26 casos implementados**, no el 100 % de los requisitos del sistema. El panel muestra los resultados individuales y una advertencia del alcance.
+**La cifra de CPF únicamente representa la proporción aprobada dentro de los 30 casos implementados**, no el 100 % de los requisitos del sistema. El panel muestra los resultados individuales y una advertencia del alcance.
 
 ## Limitaciones y pruebas pendientes
 
-Esta batería ejecuta código real de reglas compartidas con la aplicación, pero **NO** ejecuta desde el navegador el flujo completo de trabajo ni verifica Supabase Authentication, políticas RLS, RPC, Storage, geolocalización, accesibilidad o rendimiento. Las pruebas manuales anteriores (DEMO-0002 y DEMO-PPP-001) siguen documentadas por separado y no se suman al CPF de esta batería para evitar mezclar denominadores.
+Esta batería ejecuta código real de reglas compartidas con la aplicación y pruebas con respuestas simuladas de Storage, pero **NO** ejecuta desde el navegador el flujo completo de trabajo ni verifica Supabase Authentication, políticas RLS, RPC, Storage, geolocalización, accesibilidad o rendimiento. Las pruebas manuales anteriores (DEMO-0002 y DEMO-PPP-001) siguen documentadas por separado y no se suman al CPF de esta batería para evitar mezclar denominadores.
 
 Una prueba automatizada con datos ficticios es válida como evidencia de comportamiento de software **dentro del alcance efectivamente ejecutado**. No es una intervención real de campo ni evidencia de que se alcanzó una mejora empresarial frente al pretest estimado del Word.
 
