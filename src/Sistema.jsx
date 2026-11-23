@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabaseClient";
 import AdminPanel from "./components/AdminPanel";
+import SesionHeader from "./components/SesionHeader";
 import GestionFotosDinamicas from "./components/GestionFotosDinamicas";
 import RevisionFotosDinamicas from "./components/RevisionFotosDinamicas";
 import VisitasTrabajo from "./components/VisitasTrabajo";
@@ -1719,9 +1720,7 @@ function Sistema({
             </h1>
           </div>
 
-          <div className="avatar supervisor-avatar">
-            {iniciales}
-          </div>
+          <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
         </header>
 
         <main className="content">
@@ -2027,9 +2026,7 @@ function Sistema({
             </h1>
           </div>
 
-          <div className="avatar supervisor-avatar">
-            {iniciales}
-          </div>
+          <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
         </header>
 
         <main className="content">
@@ -2258,9 +2255,7 @@ function Sistema({
             </h1>
           </div>
 
-          <div className="avatar supervisor-avatar">
-            {iniciales}
-          </div>
+          <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
         </header>
 
         <main className="content">
@@ -2404,14 +2399,7 @@ function Sistema({
             )}
           </section>
 
-          <button
-            className="logout-button"
-            onClick={
-              cerrarSesion
-            }
-          >
-            Cerrar sesión
-          </button>
+          
         </main>
       </div>
     );
@@ -2460,9 +2448,7 @@ function Sistema({
             </h1>
           </div>
 
-          <div className="avatar">
-            {iniciales}
-          </div>
+          <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
         </header>
 
         <main className="content">
@@ -2942,9 +2928,7 @@ function Sistema({
             </h1>
           </div>
 
-          <div className="avatar">
-            {iniciales}
-          </div>
+          <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
         </header>
 
         <main className="content">
@@ -3144,9 +3128,7 @@ function Sistema({
           </h1>
         </div>
 
-        <div className="avatar">
-          {iniciales}
-        </div>
+        <SesionHeader iniciales={iniciales} onCerrarSesion={cerrarSesion} />
       </header>
 
       <main className="content">
@@ -3273,14 +3255,7 @@ function Sistema({
           )}
         </section>
 
-        <button
-          className="logout-button"
-          onClick={
-            cerrarSesion
-          }
-        >
-          Cerrar sesión
-        </button>
+        
       </main>
     </div>
   );
