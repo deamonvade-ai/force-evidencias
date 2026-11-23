@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./AdminPanel.css";
+import SesionHeader from "./SesionHeader";
 import GestionUbicaciones from "./GestionUbicaciones";
 import GestionTiposProyecto from "./GestionTiposProyecto";
 import GestionEtapasEvidencias from "./GestionEtapasEvidencias";
@@ -28,7 +29,7 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
     <header className="topbar admin-topbar">
       <button type="button" className="back-button" onClick={Componente ? volverInicio : onVolver} aria-label={Componente ? "Volver a Administración" : "Volver a Supervisión"}>←</button>
       <div className="admin-header-title"><p className="brand-small">FORCE TELECOM</p><h1>{Componente ? "Administración" : "Panel administrativo"}</h1></div>
-      <span className="admin-header-icon" aria-hidden="true">⚙️</span>
+      <SesionHeader onCerrarSesion={onCerrarSesion} />
     </header>
     <main className="content admin-content">
       {Componente ? <Componente onVolver={volverInicio} /> : <>
@@ -36,7 +37,7 @@ export default function AdminPanel({ nombreSupervisor, onVolver, onCerrarSesion 
         
         <section className="admin-section" aria-labelledby="admin-configuracion"><div className="admin-section-heading"><h3 id="admin-configuracion">Administración</h3><span>{configuracion.length} herramientas</span></div><div className="admin-grid">{configuracion.map((item) => <article className="admin-module" key={item.id}><div className="admin-module-top"><span className="admin-module-icon" aria-hidden="true">{item.icono}</span></div><h4>{item.titulo}</h4><p>{item.descripcion}</p><button type="button" className="admin-entry-button" onClick={() => setSeccion(item.id)}>{item.accion} →</button></article>)}</div></section>
         <section className="admin-note"><strong>Publicación controlada</strong><p>Los checklists se editan como borradores, se previsualizan y se publican por versión. Los trabajos ya asignados conservan su versión.</p></section>
-        <button type="button" className="logout-button" onClick={onCerrarSesion}>Cerrar sesión</button>
+        
       </>}
     </main>
   </div>;
