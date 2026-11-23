@@ -154,18 +154,24 @@ export default function ReportesOperativos({ onVolver }) {
 
   const exportar = () => {
     if (!visibles.length) return;
-    const cabecera = ["Código", "Inicio", "Tipo de proyecto", "Técnico", "Estado", "Fecha de cierre", "Fotos dinámicas", "Aprobadas", "Observadas", "Pendientes", "Evidencias clásicas", "Visitas GPS", "Visitas completas", "Visitas abiertas", "Minutos de visitas completas"];
+    const cabecera = ["Código", "Inicio", "Tipo de proyecto", "Técnico", "Estado", "Fecha de cierre", "Fotos dinámicas", "Aprobadas", "Observadas", "Pendientes", "Evidencias clásicas", "Visitas GPS", "Visitas completas", "Visitas abiertas", "Segundos de visitas completas"];
     const filasCsv = visibles.map(f => [
       f.codigo, dia(f.fecha), f.tipo, f.tecnico, f.situacion, dia(f.cierre),
       f.total, f.aprobadas, f.observadas, f.pendientes, f.clasicas,
-      f.visitasTotal, f.visitasCompletadas, f.visitasAbiertas, Math.round(f.minutosVisita),
+      f.visitasTotal, f.visitasCompletadas, f.visitasAbiertas, Math.round(f.minutosVisita * 60),
     ]);
     const contenido = "\uFEFF" + [cabecera, ...filasCsv].map(fila => fila.map(csvCampo).join(";")).join("\r\n");
     const blob = new Blob([contenido], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "force_evidencias_reporte_" + new Date().toISOString().slice(0, 10) + ".csv";
+    const hoy = new Date();
+    const fechaLocal = [
+      hoy.getFullYear(),
+      String(hoy.getMonth() + 1).padStart(2, "0"),
+      String(hoy.getDate()).padStart(2, "0"),
+    ].join("-");
+    link.download = "force_evidencias_reporte_" + fechaLocal + ".csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
