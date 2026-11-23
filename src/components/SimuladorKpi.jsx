@@ -20,8 +20,8 @@ const fotos = [
   { ruta: "/demo-kpi/optico-simulacion.svg", alt: "Transceptor ficticio" },
 ];
 
-const estadosA = ["Sin crear", "Asignado", "3 fotos cargadas", "Enviado", "3 aprobadas", "3 aprobadas", "3 aprobadas", "Finalizado"];
-const estadosB = ["Sin crear", "Asignado", "3 fotos cargadas", "Enviado", "2 aprobadas · 1 observada", "Corregido · historial 1", "3 aprobadas", "Finalizado"];
+const estadosA = ["Creado", "Asignado", "3 fotos cargadas", "Enviado", "3 aprobadas", "3 aprobadas", "3 aprobadas", "Finalizado"];
+const estadosB = ["Creado", "Asignado", "3 fotos cargadas", "Enviado", "2 aprobadas · 1 observada", "Corregido · historial 1", "3 aprobadas", "Finalizado"];
 
 function resultadoKpis(paso) {
   if (paso < 7) return null;
